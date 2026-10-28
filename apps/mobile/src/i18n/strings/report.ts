@@ -30,7 +30,7 @@ export const tr = {
   emergency: 'Acil bir tehlike varsa hemen 112’yi ara.',
   send: 'Gönder',
   sentTitle: 'Bildirimin ekibimize ulaştı',
-  sentNote: 'İnceleyip gerekirse hesabı kapatırız. Teşekkürler; uygulamayı herkes için güvenli tutmaya yardım ediyorsun.',
+  sentNote: 'En geç 48 saat içinde inceleyip gerekirse hesabı kapatırız. Teşekkürler; uygulamayı herkes için güvenli tutmaya yardım ediyorsun.',
   prototypeNote: 'Prototip: bildirimler şimdilik bu telefonda kalıyor; veritabanı bağlanınca ekibe gidecek.',
   close: 'Tamam',
 };
@@ -63,7 +63,7 @@ export const en: typeof tr = {
   emergency: 'If anyone is in immediate danger, call 112 now.',
   send: 'Send',
   sentTitle: 'Your report reached our team',
-  sentNote: 'We’ll review it and close the account if needed. Thanks for helping keep the app safe for everyone.',
+  sentNote: 'We review reports within 48 hours and close accounts when needed. Thanks for helping keep the app safe for everyone.',
   prototypeNote: 'Prototype: reports stay on this phone for now; they’ll reach the team once the database is connected.',
   close: 'Done',
 };

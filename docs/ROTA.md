@@ -387,10 +387,11 @@ Sınıflandırma: **Olmazsa olmaz** (MVP) · **Güçlü aday** (MVP+1) · **Belk
 |---|---|---|
 | **KVKK** | Konum kişisel veri; açık rıza + aydınlatma metni şart. Kalıcı yer bildirimleri ve paylaşımlar için saklama süresi belirlenmeli (K-16) | Hukukçu görüşü gerekli |
 | **5651 sayılı Kanun** | Yer sağlayıcıya trafik kaydı (IP, zaman) saklama yükümlülüğü — "sohbet iz bırakmaz" vaadiyle gerilim | Hukukçu görüşü gerekli |
-| **Mağaza kuralları** | Kullanıcı içerikli uygulamalarda şikâyet, engelleme, filtre ve hızlı müdahale zorunlu | Şemada var |
+| **Mağaza kuralları** | Kullanıcı içerikli uygulamalarda şikâyet, engelleme, filtre, hızlı müdahale, ulaşılabilir iletişim bilgisi ve "uygunsuz içeriğe tolerans yok" diyen kullanım koşulları zorunlu | Bildir, engelle, Ekibe bildir uygulamada ve veritabanında (28.10.2026); kullanım koşulları taslak ([yasal/](yasal/)); destek adresi ve basit hakaret süzgeci eksik |
+| **Yasal metinler** | Kullanım Koşulları, Topluluk Kuralları, Gizlilik Politikası ve KVKK aydınlatma metni | Taslaklar hazır ([yasal/](yasal/), 28.10.2026); herkese açılmadan önce bilişim avukatı incelemeli |
 | **Konum güvenliği** | Takip/ısrarlı takip riski | Ham GPS saklanmıyor; kişiler haritada yok (K-02). Kalıcı yer bildirimleri (K-16) kişinin geçmişte nerede olduğunu da gösterir: anı takvimi yalnızca karşılıklı takipleşenlere açık (T-22); kapsamı açık (§14 S4) |
 | **Gizlilik vaadi** | "Sohbetler 04:00'te silinir" vaadi (K-16) teknik olarak doğru olmalı (yedekler, loglar, push, cihaz) | [ARCHITECTURE.md §6](ARCHITECTURE.md) |
-| **Moderasyon kapasitesi** | Gece yoğunluğunda şikâyetlere kim bakacak? | Plan yok → MVP öncesi netleşmeli |
+| **Moderasyon kapasitesi** | Gece yoğunluğunda şikâyetlere kim bakacak? | Bildirimlere en geç **48 saat** içinde bakılır (28.10.2026); betada kurucu bakar (Supabase › reports, durum: yeni → inceleniyor → kapandı) |
 
 ---
 
@@ -544,6 +545,7 @@ Faz 6  Lansman
 | 28.10.2026 | **TestFlight hazırlığı:** uygulamanın kalıcı kimliği `com.iamhere.app`; "Apple ile devam et" gerçek Apple girişi olur, Google düğmesi şimdilik gizli; gizlilik politikası GitHub'daki depodan yayınlanan bir sayfada; derleme ve yükleme kurucunun Mac'inden. Sıra: önce veritabanı (Supabase), sonra TestFlight | Kurucu kararı: Apple incelemesinde çalışmayan giriş düğmesi riski olmasın; ek maliyet olmasın |
 | 28.10.2026 | **K-07, K-10, K-12:** mekân başına tek sohbet (şemada "bölüm" alanı baştan var, kalabalık mekânlar sonra bölünebilir); sohbetler sabit 04:00'te (İstanbul saati) sıfırlanır, 03:30'dan sonra "30 dk sonra sıfırlanıyor" uyarısı; betada gelir yok, mekân hesabı şemada baştan var ama kullanılmaz. Veritabanı değişiklikleri depodaki `supabase/` klasöründe tutulur ve Supabase'in komut satırı aracıyla gönderilir | Kurucu kararı: beta küçük, tek sohbet yeter; sonradan gelecek bölme ve mekân hesabı şemayı bozmasın; gece kuralı herkes için aynı ve tahmin edilebilir kalsın |
 | 28.10.2026 | **Güvenlik ve yer bildirme sadeleşti:** her kişide, paylaşımda ve mesajda **Bildir** (neden, isteğe bağlı açıklama, aynı anda engelleme; bildirilen bilmez; acil durumda 112), Ayarlar › Güvenlik › **Ekibe bildir** (bir mesaja bağlı olmayan durumlar: ör. engellenen kişi başka bir hesaptan rahatsız etmeye devam ediyor), çalışan Engellenenler ve Sessize alınanlar. Yer bildirme iki adım: oluştur (fotoğraf, yazı, "Kimlerle?", **Tamam**) → önizleme (iğne burada) | Kurucu isteği: mesajlaşma olan uygulamada taciz ve hukuki sorunların önüne geçmek (Apple da bildirme, engelleme ve ekibe ulaşma yolu ister); kamera, yazı ve iğne aynı sayfada kalabalıktı |
+| 28.10.2026 | **Yasal metinler ve destek:** Kullanım Koşulları, Topluluk Kuralları ve Gizlilik Politikası / KVKK aydınlatma metni taslakları yazılır, herkese açılmadan önce bir bilişim avukatına gösterilir; destek adresi kendi alan adımızla (destek@…); bildirimlere en geç 48 saat içinde bakılır | Kurucu kararı: mesajlaşma olan uygulamada hukuki sorun çıkmasın; kendi adresimiz güven verir; 48 saat betadaki ekip kapasitesine uygun |
 
 ---
 
