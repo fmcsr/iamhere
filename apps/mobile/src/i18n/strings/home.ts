@@ -73,6 +73,8 @@ export const tr = {
     edit: 'Düzenle',
     preview: 'Önizleme',
     onlyCheckIn: 'Yalnızca yer bildirimi; fotoğraf paylaşmıyorsun.',
+    /** "Şu an burada" ayarı Kimse iken fotoğraf paylaşılıyorsa (30.10.2026): paylaşım yine görünür, uyarılır. */
+    presenceNobody: '“Şu an burada” ayarın Kimse; ama bu paylaşım, onu görenlere bu gece nerede olduğunu gösterir.',
     slide: 'Yer bildir: iğneyi aşağı kaydır',
     locked: 'Yer bildirme kapalı: mekân çok uzakta',
   },
@@ -167,6 +169,7 @@ export const en: typeof tr = {
     edit: 'Edit',
     preview: 'Preview',
     onlyCheckIn: 'Check-in only; you’re not sharing a photo.',
+    presenceNobody: '“Here now” is set to No one, but this post shows anyone who sees it where you are tonight.',
     slide: 'Check in: slide the pin down',
     locked: 'Check-in unavailable: the venue is too far away',
   },

@@ -47,7 +47,7 @@ export default function CheckInSheet() {
   const dark = useColorScheme() === 'dark';
   const insets = useSafeAreaInsets();
   const { venueId, from } = useLocalSearchParams<{ venueId: string; from?: 'chat' }>();
-  const { venueById, canCheckIn, doCheckIn, taggableAt } = useApp();
+  const { venueById, canCheckIn, doCheckIn, taggableAt, settings } = useApp();
   const venue = venueById(venueId);
   const [step, setStep] = useState<'compose' | 'preview'>('compose');
   const [photo, setPhoto] = useState<string>();
@@ -239,6 +239,13 @@ export default function CheckInSheet() {
         <PostPreview venue={venue} photo={photo} caption={caption.trim()} tagged={friends.filter((u) => tagged.includes(u.id))} />
         <PinSlider locked={false} onPinned={onPinned} />
       </View>
+      {/* "Şu an burada: Kimse" iken paylaşım yine görünür; nerede olduğunu gösterdiği söylenir (30.10.2026). */}
+      {photo && settings.presenceVisibility === 'kimse' && (
+        <View style={styles.presenceNote}>
+          <Icon ios="eye" md="visibility" size={14} color={theme.textSecondary} />
+          <Text style={[Type.footnote, { color: theme.textSecondary, flex: 1 }]}>{t.home.sheet.presenceNobody}</Text>
+        </View>
+      )}
     </Animated.View>
   );
 
@@ -313,6 +320,7 @@ const styles = StyleSheet.create({
   grabber: { alignSelf: 'center', width: 38, height: 5, borderRadius: 3 },
   step: { gap: 14 },
   row: { flexDirection: 'row', gap: 16, alignItems: 'flex-end' },
+  presenceNote: { flexDirection: 'row', gap: 6, alignItems: 'flex-start' },
   venueRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   thumb: { width: 48, height: 48, borderRadius: 12 },
   cameraArea: { alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 4 },
