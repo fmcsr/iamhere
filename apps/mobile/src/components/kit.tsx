@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useRef, type ReactNode } from 'react';
-import { ActionSheetIOS, Alert, Platform, Pressable, Share, StyleSheet, View } from 'react-native';
+import { Alert, Pressable, Share, StyleSheet, View } from 'react-native';
 
 import { GlassCard } from '@/components/glass';
 import { Icon, type SFSymbolName } from '@/components/icon';
@@ -12,6 +12,7 @@ import { useApp } from '@/data/store';
 import { useTheme } from '@/hooks/use-theme';
 import { strings, type Strings } from '@/i18n';
 import { useT } from '@/i18n/use-t';
+import { showMenu, type MenuChoice } from '@/lib/menu';
 import { joinNames } from '@/lib/tr';
 
 type IconPair = { ios: SFSymbolName; md: Parameters<typeof Icon>[0]['md'] };
@@ -161,73 +162,55 @@ export function VenueRow({
   );
 }
 
-/** iOS, eylem menüsü kapanırken açılan sayfayı ya da uyarıyı gösteremiyor; menü kapandıktan sonra açılır. */
-const AFTER_SHEET_MS = 350;
-
 /** Bildir / Engelle / Sessize al menüsünün hedefi: kişi, paylaşımı ya da mesajı. `title`: menünün başlığı (@kullanıcı adı). */
 export type SafetyTarget = { title: string; userId: string; kind: 'user' | 'post' | 'message'; id: string };
 
 /**
  * Bildir / Engelle / Sessize al: her kişide, paylaşımda ve mesajda bir dokunuş uzakta (TASARIM.md §1). "Bildir"
- * nedenli bildirme sayfasını açar (ekibe gider, bildirilen bilmez); "Engelle" onay ister.
+ * nedenli bildirme sayfasını açar (ekibe gider, bildirilen bilmez); "Engelle" onay ister. `extra`: menünün başına
+ * eklenen seçenekler (ör. etiketlendiğin paylaşımda "Etiketimi kaldır").
  */
 export function useSafetyMenu() {
   const t = useT();
   const { blocked, muted, block, unblock, toggleMute } = useApp();
-  return ({ title, userId, kind, id }: SafetyTarget) => {
+  return ({ title, userId, kind, id }: SafetyTarget, extra: MenuChoice[] = []) => {
     const { safety, actions } = t;
-    const isBlocked = blocked.includes(userId);
-    const options = [safety.report, isBlocked ? safety.unblock : safety.block, muted.includes(userId) ? safety.unmute : safety.mute];
-    const run = (index: number) => {
-      if (index === 0) setTimeout(() => router.push({ pathname: '/report', params: { kind, id, user: userId } }), AFTER_SHEET_MS);
-      else if (index === 1 && isBlocked) unblock(userId);
-      else if (index === 1) {
-        setTimeout(
-          () =>
-            Alert.alert(safety.blockConfirm(title), safety.blockNote, [
-              { text: actions.cancel, style: 'cancel' },
-              { text: safety.block, style: 'destructive', onPress: () => block(userId) },
-            ]),
-          AFTER_SHEET_MS,
-        );
-      } else if (index === 2) toggleMute(userId);
-    };
-    if (Platform.OS === 'ios') {
-      ActionSheetIOS.showActionSheetWithOptions(
-        { title, options: [...options, actions.cancel], cancelButtonIndex: 3, destructiveButtonIndex: [0, 1] },
-        (index) => index < 3 && run(index),
-      );
-    } else {
-      Alert.alert(title, undefined, [...options.map((text, i) => ({ text, onPress: () => run(i) })), { text: actions.cancel, style: 'cancel' }]);
-    }
+    const confirmBlock = () =>
+      Alert.alert(safety.blockConfirm(title), safety.blockNote, [
+        { text: actions.cancel, style: 'cancel' },
+        { text: safety.block, style: 'destructive', onPress: () => block(userId) },
+      ]);
+    showMenu(title, [
+      ...extra,
+      { label: safety.report, destructive: true, onPress: () => router.push({ pathname: '/report', params: { kind, id, user: userId } }) },
+      blocked.includes(userId)
+        ? { label: safety.unblock, onPress: () => unblock(userId) }
+        : { label: safety.block, destructive: true, onPress: confirmBlock },
+      { label: muted.includes(userId) ? safety.unmute : safety.mute, onPress: () => toggleMute(userId) },
+    ]);
   };
 }
 
 /**
- * Paylaşımın ••• menüsü: kendi paylaşımını silersin, etiketlendiğin paylaşımdan etiketini kaldırırsın (S3);
- * başkasının paylaşımında Bildir / Engelle / Sessize al.
+ * Paylaşımın ••• menüsü: kendi paylaşımını silersin; başkasının paylaşımında Bildir / Engelle / Sessize al,
+ * etiketlendiysen başta "Etiketimi kaldır" (S3).
  */
 function showPostMenu(
   post: Post,
   title: string,
-  { deletePost, removeMyTag, safety }: { deletePost: (id: string) => void; removeMyTag: (id: string) => void; safety: () => void },
+  { deletePost, removeMyTag, safety }: { deletePost: (id: string) => void; removeMyTag: (id: string) => void; safety: (extra: MenuChoice[]) => void },
 ) {
   const { card, actions } = strings();
+  if (post.userId !== 'me') {
+    safety(post.tagged?.includes('me') ? [{ label: card.removeTag, destructive: true, onPress: () => removeMyTag(post.id) }] : []);
+    return;
+  }
   const confirmDelete = () =>
     Alert.alert(card.deleteConfirm, card.deleteNote, [
       { text: actions.cancel, style: 'cancel' },
       { text: card.delete, style: 'destructive', onPress: () => deletePost(post.id) },
     ]);
-  const own = post.userId === 'me' ? { label: card.delete, run: confirmDelete } : post.tagged?.includes('me') ? { label: card.removeTag, run: () => removeMyTag(post.id) } : null;
-  if (!own) return safety();
-  if (Platform.OS === 'ios') {
-    ActionSheetIOS.showActionSheetWithOptions(
-      { title, options: [own.label, actions.cancel], cancelButtonIndex: 1, destructiveButtonIndex: 0 },
-      (index) => index === 0 && setTimeout(own.run, AFTER_SHEET_MS),
-    );
-  } else {
-    Alert.alert(title, undefined, [{ text: own.label, style: 'destructive', onPress: own.run }, { text: actions.cancel, style: 'cancel' }]);
-  }
+  showMenu(title, [{ label: card.delete, destructive: true, onPress: confirmDelete }]);
 }
 
 /**
@@ -237,7 +220,7 @@ function showPostMenu(
 export function PostCard({ post }: { post: Post }) {
   const theme = useTheme();
   const t = useT();
-  const { userById, venueById, liked, toggleLike, checkIn, deletePost, removeMyTag } = useApp();
+  const { userById, venueById, liked, toggleLike, checkIn, deletePost, removeMyTag, visibleTags } = useApp();
   const safetyMenu = useSafetyMenu();
   const lastTap = useRef(0);
   const user = userById(post.userId);
@@ -245,9 +228,10 @@ export function PostCard({ post }: { post: Post }) {
   const isLiked = liked.has(post.id);
   const name = user.displayName;
   const iAmHere = checkIn?.venueId === post.venueId;
-  const others = (post.tagged ?? []).filter((id) => id !== 'me').map((id) => userById(id).displayName.split(' ')[0]);
-  const withLine = post.tagged?.length
-    ? post.tagged.includes('me')
+  const tagged = visibleTags(post);
+  const others = tagged.filter((id) => id !== 'me').map((id) => userById(id).displayName.split(' ')[0]);
+  const withLine = tagged.length
+    ? tagged.includes('me')
       ? others.length
         ? t.card.withYouAnd(joinNames(others, t))
         : t.card.withYou
@@ -296,7 +280,7 @@ export function PostCard({ post }: { post: Post }) {
             showPostMenu(post, name, {
               deletePost,
               removeMyTag,
-              safety: () => safetyMenu({ title: `@${user.username}`, userId: post.userId, kind: 'post', id: post.id }),
+              safety: (extra) => safetyMenu({ title: `@${user.username}`, userId: post.userId, kind: 'post', id: post.id }, extra),
             })
           }
           hitSlop={12}

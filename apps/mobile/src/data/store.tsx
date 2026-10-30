@@ -28,6 +28,7 @@ import {
 } from './mock';
 import { EN } from './mock.en';
 import { resolveLang, setLang, type Lang, type LanguageSetting } from '@/i18n';
+import { nextReset } from '@/lib/night';
 import { collectNights, nightKeyOf, tonightKey } from '@/lib/nights';
 import { loadedPhoto, storedPhoto } from '@/lib/profile';
 import { cancelStillHere, scheduleStillHere } from '@/lib/still-here';
@@ -97,16 +98,20 @@ function useAppState() {
   const [rawPosts, setPosts] = useState<Post[]>(POSTS);
   const [liked, setLiked] = useState<Set<string>>(() => new Set(['p2']));
   const [following, setFollowing] = useState<Set<string>>(() => new Set(I_FOLLOW));
-  const [conversations, setConversations] = useState<Conversation[]>(CONVERSATIONS);
+  const [allConversations, setConversations] = useState<Conversation[]>(CONVERSATIONS);
   const [rawMessages, setMessages] = useState<Message[]>(MESSAGES);
   const [checkIn, setCheckIn] = useState<CheckIn | null>(null);
   // Bu gece yer bildirdiğin mekânlar: ayrıldıklarının sohbeti 04:00'e kadar okunur, yazılamaz (K-06).
   const [visited, setVisited] = useState<string[]>([]);
+  // Gecenin bittiği an (04:00, K-10): yer bildirimi ve okunabilen sohbetler o an sıfırlanır.
+  const [nightEndsAt, setNightEndsAt] = useState<number | null>(null);
   const [joinedPlans, setJoinedPlans] = useState<Set<string>>(() => new Set());
   const [readConversations, setReadConversations] = useState<Set<string>>(() => new Set());
   const [followRequests, setFollowRequests] = useState<Set<string>>(() => new Set());
   // Engellediklerim (iki yönlü: birbirimizi göremeyiz, yazamayız) ve sessize aldıklarım (paylaşımları akışta görünmez).
   const [blocked, setBlocked] = useState<string[]>([]);
+  // Engellediğim için beni artık takip etmeyenler: takip iki yönde biter, engel kalkınca geri gelmez.
+  const [droppedFollowers, setDroppedFollowers] = useState<Set<string>>(() => new Set());
   const [muted, setMuted] = useState<string[]>([]);
   // Prototip: bildirimler cihazda kalır; veritabanına bağlanınca ekibin gördüğü reports tablosuna yazılır.
   const [reports, setReports] = useState<Report[]>([]);
@@ -140,7 +145,10 @@ function useAppState() {
   // Kendi biyografin yalnızca prototipteki hâliyle duruyorsa çevrilir; yazdığın metin kalır.
   const me = en && rawMe.bio === ME.bio && EN.bios.me ? { ...rawMe, bio: EN.bios.me } : rawMe;
   const posts = en ? rawPosts.map(localPost) : rawPosts;
-  const messages = en ? rawMessages.map(localMessage) : rawMessages;
+  // Engellediğin kişinin mesajları ve onunla birebir sohbetin hiçbir yerde görünmez: sohbet, önizleme, istek
+  // rozeti, okunmamış noktası (veritabanında messages_select ve can_read_conversation).
+  const messages = (en ? rawMessages.map(localMessage) : rawMessages).filter((m) => !blocked.includes(m.senderId));
+  const conversations = allConversations.filter((c) => c.kind === 'venue' || !blocked.includes(c.userId));
   const venues = en ? VENUES.map(localVenue) : VENUES;
   const people = en ? USERS.map(localUser) : USERS;
   const others = en ? OTHERS.map(localUser) : OTHERS;
@@ -182,6 +190,19 @@ function useAppState() {
       .catch(() => {})
       .finally(() => setAppearanceLoaded(true));
   }, []);
+
+  // 04:00'te gece biter (K-10): yer bildirimi kapanır, ayrıldığın mekânların sohbeti de okunmaz olur, bekleyen
+  // "Hâlâ orada mısın?" sorusu kalkar. Uygulama arka plandaysa açılınca hemen.
+  useEffect(() => {
+    if (nightEndsAt === null) return;
+    const timer = setTimeout(() => {
+      setCheckIn(null);
+      setVisited([]);
+      setNightEndsAt(null);
+      cancelStillHere().catch(() => {});
+    }, Math.max(0, nightEndsAt - Date.now()));
+    return () => clearTimeout(timer);
+  }, [nightEndsAt]);
 
   const setTrial = (patch: Partial<Trial>) => {
     const next = { ...trial, ...patch };
@@ -229,14 +250,15 @@ function useAppState() {
   const everyone = [me, ...others];
   const userById = (id: string): User => (id === 'me' ? me : (others.find((u) => u.id === id) ?? me));
   const venueById = (id: string) => venues.find((v) => v.id === id);
-  const followsMe = (userId: string) => FOLLOWS_ME.has(userId);
+  const followsMe = (userId: string) => FOLLOWS_ME.has(userId) && !droppedFollowers.has(userId);
   const isMutual = (userId: string) => following.has(userId) && followsMe(userId);
 
   /** a, b'yi takip ediyor mu? Benimle ilgili kenarlar canlı durumdan, diğerleri sabit sahte grafikten. */
   const follows = (a: string, b: string) =>
     a === 'me' ? following.has(b) : b === 'me' ? followsMe(a) : followsBetween(a, b);
-  const followersOf = (userId: string) => everyone.filter((u) => u.id !== userId && follows(u.id, userId));
-  const followingOf = (userId: string) => everyone.filter((u) => u.id !== userId && follows(userId, u.id));
+  // Takip listelerinde engellediklerim görünmez.
+  const followersOf = (userId: string) => everyone.filter((u) => u.id !== userId && !blocked.includes(u.id) && follows(u.id, userId));
+  const followingOf = (userId: string) => everyone.filter((u) => u.id !== userId && !blocked.includes(u.id) && follows(userId, u.id));
 
   /**
    * Profilini, paylaşımlarını ve geçmiş gecelerini görebilir miyim (S2, S4): açık hesap herkese, gizli hesap
@@ -283,9 +305,18 @@ function useAppState() {
   /** Paylaşımı görebilir miyim: hesabın gizliliği (S2); paylaşım başına kitle yok. */
   const canSee = (post: Post) => canSeeProfile(post.userId);
 
+  /**
+   * Paylaşımda görebildiğim "Kimlerle?" etiketleri: engellediklerim görünmez; bu geceki paylaşımda etiket o kişinin
+   * de bu gece orada olduğunu söyler, o yüzden onun "Şu an burada kimler görsün" ayarına uyar (S4).
+   */
+  const visibleTags = (post: Post) => {
+    const tonight = nightKeyOf(post.createdAt) === tonightKey();
+    return (post.tagged ?? []).filter((id) => (tonight ? canSeePresence(id) : !blocked.includes(id)));
+  };
+
   /** Kişinin etiketlendiği (görebildiğim) paylaşımlar; yeniden eskiye. */
   const taggedPostsOf = (userId: string) =>
-    posts.filter((p) => p.tagged?.includes(userId) && canSee(p)).sort((a, b) => b.createdAt - a.createdAt);
+    posts.filter((p) => canSee(p) && visibleTags(p).includes(userId)).sort((a, b) => b.createdAt - a.createdAt);
 
   /** Kişinin To-HERE listesi (gitmek istediği mekânlar). */
   const savedOf = (userId: string) => (userId === 'me' ? saved : (SAVED_VENUES[userId] ?? []));
@@ -339,13 +370,16 @@ function useAppState() {
       return next;
     });
 
-  const toggleFollow = (userId: string) =>
+  // Engellediğin kişi takip edilemez (veritabanında follows_insert).
+  const toggleFollow = (userId: string) => {
+    if (blocked.includes(userId)) return;
     setFollowing((prev) => {
       const next = new Set(prev);
       if (next.has(userId)) next.delete(userId);
       else next.add(userId);
       return next;
     });
+  };
 
   /**
    * Yer bildirimi yalnızca yakındaki mekânda (300 m içinde) yapılabilir; mekân sohbetine de yalnızca
@@ -364,6 +398,7 @@ function useAppState() {
     const venue = venueById(venueId);
     if (!venue || !canCheckIn(venueId)) return null;
     setCheckIn({ venueId, at: Date.now() });
+    setNightEndsAt((prev) => (prev && prev > Date.now() ? prev : nextReset(new Date()).getTime()));
     // 3 saat sonra bir kez "Hâlâ orada mısın?" (yerel bildirim); önceki mekânın sorusunun yerini alır.
     scheduleStillHere(venue).catch(() => {});
     setVisited((prev) => [...prev.filter((id) => id !== venueId), venueId]);
@@ -406,9 +441,9 @@ function useAppState() {
     );
 
   const sendMessage = (conversationId: string, text: string, plan?: Plan) => {
+    // Engellediğin kişiyle sohbet bulunmaz; mekân sohbetine yalnızca o mekânda etkin yer bildirimi olan yazabilir.
     const conv = conversations.find((c) => c.id === conversationId);
-    // Mekân sohbetine yalnızca o mekânda etkin yer bildirimi olan yazabilir.
-    if (conv?.kind === 'venue' && checkIn?.venueId !== conv.venueId) return;
+    if (!conv || (conv.kind === 'venue' && checkIn?.venueId !== conv.venueId)) return;
     const id = `m-${Date.now()}`;
     setMessages((prev) => [...prev, { id, conversationId, senderId: 'me', text, plan, createdAt: Date.now() }]);
     // Kendi planına otomatik katılırsın.
@@ -428,6 +463,7 @@ function useAppState() {
       next.delete(userId);
       return next;
     });
+    setDroppedFollowers((prev) => new Set(prev).add(userId));
   };
 
   const unblock = (userId: string) => setBlocked((prev) => prev.filter((id) => id !== userId));
@@ -440,17 +476,22 @@ function useAppState() {
     setReports((prev) => [{ target, reason, note: note.trim(), at: Date.now() }, ...prev]);
 
   /** Gizli hesaba takip isteği gönder ya da geri çek (onay prototipte yok). */
-  const toggleFollowRequest = (userId: string) =>
+  const toggleFollowRequest = (userId: string) => {
+    if (blocked.includes(userId)) return;
     setFollowRequests((prev) => {
       const next = new Set(prev);
       if (next.has(userId)) next.delete(userId);
       else next.add(userId);
       return next;
     });
+  };
+
+  /** Sohbet ekranı engellenen kişiyle sohbeti de bulur: orada yalnızca "Engeli kaldır" görünür. */
+  const conversationById = (id: string) => allConversations.find((c) => c.id === id);
 
   /** Birebir sohbet aç: karşılıklı takipte doğrudan gelen kutusu, değilse karşı tarafa istek. */
   const openDirect = (userId: string) => {
-    const existing = conversations.find((c) => c.kind === 'direct' && c.userId === userId);
+    const existing = allConversations.find((c) => c.kind === 'direct' && c.userId === userId);
     if (existing) return existing.id;
     const id = `c-${userId}`;
     const status = isMutual(userId) ? 'inbox' : 'sent';
@@ -498,6 +539,7 @@ function useAppState() {
     canSeeProfile,
     canSeePresence,
     canSee,
+    visibleTags,
     taggedPostsOf,
     savedOf,
     toggleSaved,
@@ -526,6 +568,7 @@ function useAppState() {
     deletePost,
     removeMyTag,
     sendMessage,
+    conversationById,
     openDirect,
     acceptRequest,
     declineRequest,

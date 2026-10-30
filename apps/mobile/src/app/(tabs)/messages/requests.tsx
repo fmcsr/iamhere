@@ -16,9 +16,10 @@ import { useT } from '@/i18n/use-t';
 export default function RequestsScreen() {
   const theme = useTheme();
   const t = useT();
-  const { conversations, messages, userById, followsMe, acceptRequest, declineRequest, blocked } = useApp();
+  const { conversations, messages, userById, followsMe, acceptRequest, declineRequest } = useApp();
   const safetyMenu = useSafetyMenu();
-  const requests = conversations.filter((c) => c.kind === 'direct' && c.status === 'request' && !blocked.includes(c.userId));
+  // Engellediğin kişinin isteği store'da süzülür.
+  const requests = conversations.filter((c) => c.kind === 'direct' && c.status === 'request');
 
   return (
     <ScrollView contentInsetAdjustmentBehavior="automatic" contentContainerStyle={styles.scroll}>
@@ -47,7 +48,10 @@ export default function RequestsScreen() {
                   </View>
                 </Pressable>
                 <Pressable
-                  onPress={() => safetyMenu({ title: `@${user.username}`, userId: user.id, kind: 'user', id: user.id })}
+                  // İstekteki mesaj bildirilir: içeriği kanıt olarak kalsın (sohbet açılmadan silinebilir).
+                  onPress={() =>
+                    safetyMenu({ title: `@${user.username}`, userId: user.id, ...(last ? { kind: 'message', id: last.id } : { kind: 'user', id: user.id }) })
+                  }
                   hitSlop={12} accessibilityRole="button" accessibilityLabel={t.actions.more}>
                   <Icon ios="ellipsis" md="more_horiz" size={18} color={theme.textSecondary} />
                 </Pressable>

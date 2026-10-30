@@ -13,6 +13,7 @@ import { TitleFonts, Type } from '@/constants/theme';
 import { useApp, type ReportReason, type ReportTarget } from '@/data/store';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n/use-t';
+import { cleanUsername } from '@/lib/profile-rules';
 
 const REASONS: ReportReason[] = ['taciz', 'tehdit', 'cinsel', 'nefret', 'spam', 'sahte', 'yas', 'diger'];
 const NOTE_MAX = 500;
@@ -48,7 +49,7 @@ export default function ReportScreen() {
   const send = () => {
     if (!reason || !ready) return;
     const target: ReportTarget = general
-      ? { kind: 'other', username: username.trim().replace(/^@/, '') || undefined }
+      ? { kind: 'other', username: cleanUsername(username) || undefined }
       : { kind: params.kind as 'user' | 'post' | 'message', id: params.id!, userId: params.user! };
     submitReport(target, reason, note);
     if (person && canBlock && alsoBlock) block(person.id);

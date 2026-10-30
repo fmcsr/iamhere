@@ -2,7 +2,7 @@ import * as Device from 'expo-device';
 import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Alert, KeyboardAvoidingView, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import Animated, { Easing, FadeIn, ZoomIn, interpolate, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -24,6 +24,9 @@ import { joinNames } from '@/lib/tr';
 
 /** İğnenin saplanışı görünsün diye sohbete geçmeden önce beklenen süre (ms). */
 const PIN_SETTLE_MS = 700;
+
+/** Bağlantıyla doğrudan açıldıysa (ardında sayfa yoksa) ana sayfaya döner; boş sayfada kalınmaz. */
+const goBack = () => (router.canGoBack() ? router.back() : router.replace('/'));
 const PHOTO = 112;
 /** Fotoğrafın altındaki yazı (S3). */
 const CAPTION_MAX = 150;
@@ -52,11 +55,12 @@ export default function CheckInSheet() {
   const [caption, setCaption] = useState('');
   const [tagged, setTagged] = useState<string[]>([]);
   const shown = useSharedValue(0);
+  const closing = useRef(false);
   const near = venue ? canCheckIn(venue.id) : false;
 
   // Uzaktaki mekânda bu sayfa açılmaz (S5); eski bir bağlantıyla gelinirse geri dönülür.
   useEffect(() => {
-    if (!near) router.back();
+    if (!near) goBack();
   }, [near]);
 
   // Alttan düz bir kayış: yaylanma ya da sallanma yok.
@@ -67,11 +71,16 @@ export default function CheckInSheet() {
   const sheet = useAnimatedStyle(() => ({ transform: [{ translateY: interpolate(shown.get(), [0, 1], [460, 0]) }] }));
   const backdrop = useAnimatedStyle(() => ({ opacity: shown.get() }));
 
-  /** Sayfayı aşağı indirip kapatır; isteğe bağlı olarak ardından bir sayfa açar. */
+  /**
+   * Sayfayı aşağı indirip kapatır; isteğe bağlı olarak ardından bir sayfa açar. Bir kez çalışır: iğne saplandıktan
+   * sonra zemine dokunmak alttaki sayfayı da kapatmasın.
+   */
   const close = (next?: () => void) => {
+    if (closing.current) return;
+    closing.current = true;
     shown.set(withTiming(0, { duration: 220, easing: Easing.in(Easing.cubic) }));
     setTimeout(() => {
-      router.back();
+      goBack();
       next?.();
     }, 230);
   };

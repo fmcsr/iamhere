@@ -81,7 +81,8 @@ GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA t TO authenticated, anon;
 
 UPDATE private.config SET allow_time_travel = true;
 
--- Ortak kişiler. Uygulamadaki gibi önce giriş kaydı (auth.users), sonra profil.
+-- Ortak kişiler. Uygulamadaki gibi önce giriş kaydı (auth.users), sonra profil. Kullanıcı adları "test." ile
+-- başlar: testler canlı projede çalışır, gerçek bir kullanıcının adıyla çakışmasın.
 INSERT INTO t.ids (name, id) VALUES
   ('ayse',   '00000000-0000-4000-8000-00000000000a'),
   ('burak',  '00000000-0000-4000-8000-00000000000b'),
@@ -94,10 +95,10 @@ INSERT INTO t.ids (name, id) VALUES
 INSERT INTO auth.users (id, email)
 SELECT t.id(name), name || '@test.invalid' FROM unnest(ARRAY['ayse', 'burak', 'cem', 'deniz']) AS name;
 INSERT INTO public.profiles (id, username, display_name) VALUES
-  (t.id('ayse'),  'ayse',  'Ayşe'),
-  (t.id('burak'), 'burak', 'Burak'),
-  (t.id('cem'),   'cem',   'Cem'),
-  (t.id('deniz'), 'deniz', 'Deniz');
+  (t.id('ayse'),  'test.ayse',  'Ayşe'),
+  (t.id('burak'), 'test.burak', 'Burak'),
+  (t.id('cem'),   'test.cem',   'Cem'),
+  (t.id('deniz'), 'test.deniz', 'Deniz');
 
 -- Üç mekân (Kadıköy): Rıhtım ile Sahne arası ~400 m, Rıhtım ile Moda ~770 m.
 INSERT INTO public.venues (id, name, category, area, lat, lng) VALUES

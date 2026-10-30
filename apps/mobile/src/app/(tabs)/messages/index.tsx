@@ -38,7 +38,6 @@ export default function MessagesScreen() {
     userById,
     checkIn,
     following,
-    blocked,
     isUnread,
     isMutual,
     canSeePresence,
@@ -52,23 +51,29 @@ export default function MessagesScreen() {
   const titleOf = (c: Conversation) => (c.kind === 'venue' ? (venueById(c.venueId)?.name ?? '') : userById(c.userId).displayName);
   const matches = (text: string) => text.toLocaleLowerCase('tr').includes(query.trim().toLocaleLowerCase('tr'));
 
+  // Engellediğin kişinin isteği ve sohbeti burada da yok (store'da süzülür).
   const requests = conversations.filter((c) => c.kind === 'direct' && c.status === 'request');
+  const hereId = checkIn?.venueId;
   // Yer bildirdiğin mekânın sohbeti en üstte, gerisi son mesaja göre.
   const chats = conversations
-    // Engellediğin kişiyle birebir sohbet listede görünmez.
-    .filter((c) => (c.kind === 'venue' || (c.status !== 'request' && !blocked.includes(c.userId))) && matches(titleOf(c)))
+    .filter((c) => (c.kind === 'venue' || c.status !== 'request') && matches(titleOf(c)))
     .sort((a, b) => {
-      const pinned = (c: Conversation) => (c.kind === 'venue' && c.venueId === checkIn?.venueId ? 1 : 0);
+      const pinned = (c: Conversation) => (c.kind === 'venue' && c.venueId === hereId ? 1 : 0);
       return pinned(b) - pinned(a) || (lastMessage(b)?.createdAt ?? 0) - (lastMessage(a)?.createdAt ?? 0);
     });
 
   const mutuals = users.filter((u) => isMutual(u.id));
   // Grup sohbetleri şeridi: yer bildirdiğin mekân önde, sonra tanıdığın olanlar ve kalabalık. Tanıdıklar,
-  // "şu an burada" ayarı sana izin verenler (S4).
-  const friendsAt = (venueId: string) => users.filter((u) => following.has(u.id) && canSeePresence(u.id) && tonightPostOf(u.id)?.venueId === venueId);
+  // "şu an burada" ayarı sana izin verenler (S4); her kişiye bir kez bakılır.
+  const friendsByVenue = new Map<string, User[]>();
+  for (const u of users) {
+    const venueId = following.has(u.id) && canSeePresence(u.id) ? tonightPostOf(u.id)?.venueId : undefined;
+    if (venueId) friendsByVenue.set(venueId, [...(friendsByVenue.get(venueId) ?? []), u]);
+  }
+  const friendsAt = (venueId: string) => friendsByVenue.get(venueId) ?? [];
   const groups = [...venues].sort(
     (a, b) =>
-      Number(b.id === checkIn?.venueId) - Number(a.id === checkIn?.venueId) ||
+      Number(b.id === hereId) - Number(a.id === hereId) ||
       friendsAt(b.id).length - friendsAt(a.id).length ||
       b.here - a.here,
   );

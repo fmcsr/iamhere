@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 
 import type { Venue } from '@/data/mock';
 import { strings, type Strings } from '@/i18n';
+import { nextReset } from '@/lib/night';
 
 /**
  * "Hâlâ orada mısın?" (K-06, 28.10.2026): yer bildirdikten 3 saat sonra bir kez sorulur; "Evet, buradayım"
@@ -23,8 +24,13 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
 });
 
-/** Yer bildirince çağrılır: izin yoksa bir kez sorar, 3 saat sonrasına soruyu kurar. */
+/**
+ * Yer bildirince çağrılır: önceki mekânın sorusu (bekleyen ya da gösterilmiş) kalkar; izin yoksa bir kez sorar,
+ * 3 saat sonrasına soruyu kurar. Soru 04:00'ten sonraya düşüyorsa kurulmaz: yer bildirimi zaten o an biter.
+ */
 export async function scheduleStillHere(venue: Venue, t: Strings = strings()) {
+  await cancelStillHere();
+  if (Date.now() + ASK_AFTER_S * 1000 >= nextReset(new Date()).getTime()) return;
   let { granted, canAskAgain } = await Notifications.getPermissionsAsync();
   if (!granted && canAskAgain) ({ granted } = await Notifications.requestPermissionsAsync());
   if (!granted) return;
@@ -35,15 +41,24 @@ export async function scheduleStillHere(venue: Venue, t: Strings = strings()) {
   });
 }
 
+/** Bekleyen soruyu iptal eder, gösterilmiş ama cevaplanmamış olanı da bildirim merkezinden kaldırır. */
 export async function cancelStillHere() {
-  await Notifications.cancelScheduledNotificationAsync(REQUEST_ID);
+  // Biri başarısız olsa da öteki yapılsın; yeni soru da kurulabilsin.
+  await Promise.all([
+    Notifications.cancelScheduledNotificationAsync(REQUEST_ID).catch(() => {}),
+    Notifications.dismissNotificationAsync(REQUEST_ID).catch(() => {}),
+  ]);
 }
 
 /**
  * Bildirimin düğmeleri ve cevabı. Düğme yazıları seçili dilde (dil değişince yeniden kaydedilir). Bildirime
- * dokununca o mekânın sohbeti açılır.
+ * dokununca o mekânın sohbeti açılır. Düğmeler yalnızca sorulan mekânda hâlâ yer bildirimin varsa işler: eski bir
+ * sorunun "Ayrıldım"ı yeni mekândaki yer bildirimini kapatmaz. `venueId`: şu an yer bildirdiğin mekân.
  */
-export function useStillHereResponses(t: Strings, { onStillHere, onLeft }: { onStillHere: () => void; onLeft: () => void }) {
+export function useStillHereResponses(
+  t: Strings,
+  { venueId: current, onStillHere, onLeft }: { venueId?: string; onStillHere: () => void; onLeft: () => void },
+) {
   useEffect(() => {
     Notifications.setNotificationCategoryAsync(CATEGORY, [
       { identifier: YES, buttonTitle: t.home.stillHere.yes, options: { opensAppToForeground: false } },
@@ -54,12 +69,14 @@ export function useStillHereResponses(t: Strings, { onStillHere, onLeft }: { onS
   useEffect(() => {
     const subscription = Notifications.addNotificationResponseReceivedListener((response) => {
       const venueId = response.notification.request.content.data?.venueId;
-      if (response.actionIdentifier === YES) onStillHere();
-      else if (response.actionIdentifier === LEFT) onLeft();
-      else if (response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER && typeof venueId === 'string') {
+      if (typeof venueId !== 'string') return;
+      if (response.actionIdentifier === Notifications.DEFAULT_ACTION_IDENTIFIER) {
         router.push({ pathname: '/chat/[id]', params: { id: `c-${venueId}` } });
+      } else if (venueId === current) {
+        if (response.actionIdentifier === YES) onStillHere();
+        else if (response.actionIdentifier === LEFT) onLeft();
       }
     });
     return () => subscription.remove();
-  }, [onStillHere, onLeft]);
+  }, [current, onStillHere, onLeft]);
 }

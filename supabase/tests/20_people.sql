@@ -8,10 +8,11 @@ SELECT t.throws($$UPDATE public.profiles SET username = 'ay' WHERE id = t.id('ay
 SELECT t.throws($$UPDATE public.profiles SET username = 'Ayse' WHERE id = t.id('ayse')$$, '23514', 'kullanıcı adında büyük harf yok');
 SELECT t.throws($$UPDATE public.profiles SET username = '.ayse' WHERE id = t.id('ayse')$$, '23514', 'nokta başta olamaz');
 SELECT t.throws($$UPDATE public.profiles SET username = 'ay..se' WHERE id = t.id('ayse')$$, '23514', 'art arda nokta olamaz');
-SELECT t.throws($$UPDATE public.profiles SET username = 'burak' WHERE id = t.id('ayse')$$, '23505', 'alınmış kullanıcı adı reddedilir');
-SELECT t.eq(public.username_available('burak'), false, 'username_available: alınmış ad');
-SELECT t.eq(public.username_available('ayse'), true, 'username_available: kendi adım dolu sayılmaz');
+SELECT t.throws($$UPDATE public.profiles SET username = 'test.burak' WHERE id = t.id('ayse')$$, '23505', 'alınmış kullanıcı adı reddedilir');
+SELECT t.eq(public.username_available('test.burak'), false, 'username_available: alınmış ad');
+SELECT t.eq(public.username_available('test.ayse'), true, 'username_available: kendi adım dolu sayılmaz');
 SELECT t.throws($$UPDATE public.profiles SET bio = repeat('a', 151) WHERE id = t.id('ayse')$$, '23514', 'hakkında en fazla 150 harf');
+SELECT t.throws($$UPDATE public.profiles SET display_name = E'\t\n' WHERE id = t.id('ayse')$$, '23514', 'görünen ad yalnızca boşluk olamaz');
 SELECT t.throws($$UPDATE public.profiles SET interests = ARRAY['a', 'b', 'c', 'd', 'e', 'f'] WHERE id = t.id('ayse')$$, '23514', 'en fazla 5 ilgi alanı');
 SELECT t.throws($$UPDATE public.profiles SET created_at = now() WHERE id = t.id('ayse')$$, '42501', 'kayıt tarihi değiştirilemez');
 SELECT t.throws($$INSERT INTO public.profiles (id, username, display_name) VALUES (t.id('burak'), 'sahte', 'Sahte')$$, '42501', 'başkası adına profil açılamaz');
@@ -68,7 +69,7 @@ SELECT t.eq((SELECT count(*) FROM public.profiles WHERE id = t.id('burak'))::int
 
 -- "Şu an burada kimler görsün": Herkes / Karşılıklı (varsayılan) / Kimse (S4)
 RESET ROLE;
-DELETE FROM public.follows;
+DELETE FROM public.follows WHERE follower_id IN (SELECT id FROM t.ids) OR followee_id IN (SELECT id FROM t.ids);
 INSERT INTO public.follows (follower_id, followee_id) VALUES
   (t.id('ayse'), t.id('burak')), (t.id('burak'), t.id('ayse')), (t.id('cem'), t.id('ayse'));
 SELECT t.login(t.id('burak'));
@@ -87,5 +88,5 @@ SELECT t.login(t.id('ayse'));
 SELECT t.eq(private.can_see_presence(t.id('ayse')), true, 'kişi kendi konumunu her zaman görür');
 
 RESET ROLE;
-UPDATE public.profiles SET presence_visibility = 'mutual', is_private = false;
-DELETE FROM public.follows;
+UPDATE public.profiles SET presence_visibility = 'mutual', is_private = false WHERE id IN (SELECT id FROM t.ids);
+DELETE FROM public.follows WHERE follower_id IN (SELECT id FROM t.ids) OR followee_id IN (SELECT id FROM t.ids);

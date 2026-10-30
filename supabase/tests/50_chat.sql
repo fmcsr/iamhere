@@ -20,8 +20,10 @@ INSERT INTO t.ids SELECT 'mesaj', id FROM public.messages WHERE body = 'Selam R�
 SELECT t.login(t.id('burak'));
 SELECT t.eq((SELECT count(*) FROM public.messages WHERE conversation_id = t.id('sohbet_rihtim'))::integer, 1, 'mekânda yer bildiren sohbeti okur');
 SELECT t.eq((SELECT p.username FROM public.messages m JOIN public.profiles p ON p.id = m.sender_id
-             WHERE m.id = t.id('mesaj')), 'ayse', 'sohbette yazan @kullanıcı adıyla görünür (K-04)');
+             WHERE m.id = t.id('mesaj')), 'test.ayse', 'sohbette yazan @kullanıcı adıyla görünür (K-04)');
 SELECT t.throws($$INSERT INTO public.messages (conversation_id, body) VALUES (t.id('sohbet_rihtim'), '   ')$$, '23514', 'boş mesaj gönderilemez');
+SELECT t.throws($$INSERT INTO public.messages (conversation_id, body) VALUES (t.id('sohbet_rihtim'), E' \n\t ')$$, '23514', 'yalnızca satır sonu ya da sekme de boş sayılır');
+SELECT t.throws($$INSERT INTO public.messages (conversation_id, body) VALUES (t.id('sohbet_rihtim'), 'a' || repeat(' ', 1000))$$, '23514', 'sınır boşluklar dahil 1000 harf');
 SELECT t.login(t.id('cem'));
 SELECT t.eq((SELECT count(*) FROM public.messages WHERE conversation_id = t.id('sohbet_rihtim'))::integer, 0, 'yer bildirmeyen mekân sohbetini okuyamaz');
 SELECT t.throws($$INSERT INTO public.messages (conversation_id, body) VALUES (t.id('sohbet_rihtim'), 'Ben de geliyorum')$$, '42501', 'yer bildirmeyen yazamaz');
@@ -56,6 +58,12 @@ SELECT t.login(t.id('ayse'));
 INSERT INTO public.plan_participants (plan_id) VALUES (t.id('plan'));
 SELECT t.eq((SELECT count(*) FROM public.plan_participants WHERE plan_id = t.id('plan'))::integer, 2, '"Ben de varım"');
 DELETE FROM public.plan_participants WHERE plan_id = t.id('plan') AND user_id = t.id('ayse');
+SELECT t.login(t.id('ayse'));
+INSERT INTO public.blocks (blocker_id, blocked_id) VALUES (t.id('ayse'), t.id('burak'));
+SELECT t.eq((SELECT count(*) FROM public.plans WHERE id = t.id('plan'))::integer, 0, 'engellediğinin planı görünmez');
+SELECT t.throws($$INSERT INTO public.plan_participants (plan_id) VALUES (t.id('plan'))$$, '42501', 'engellediğinin planına katılınmaz');
+RESET ROLE;
+DELETE FROM public.blocks WHERE blocker_id = t.id('ayse') AND blocked_id = t.id('burak');
 SELECT t.eq((SELECT count(*) FROM public.plan_participants WHERE plan_id = t.id('plan'))::integer, 1, '"Ben de varım" geri alınır');
 
 -- Birebir mesaj: istek modeli (K-08)
@@ -64,6 +72,7 @@ INSERT INTO t.ids SELECT 'dm_deniz_ayse', (public.start_direct(t.id('ayse'), 'Me
 SELECT t.ok((SELECT accepted_at IS NULL FROM public.conversations WHERE id = t.id('dm_deniz_ayse')), 'ilk mesaj istek olarak gider');
 SELECT t.throws($$INSERT INTO public.messages (conversation_id, body) VALUES (t.id('dm_deniz_ayse'), 'Orada mısın?')$$, '42501', 'kabul edilmeden ikinci mesaj gönderilemez');
 SELECT t.throws($$SELECT public.start_direct(t.id('burak'), 'bak: https://ornek.com')$$, '22023', 'istekteki ilk mesajda bağlantı olmaz', 'link_in_request');
+SELECT t.throws($$SELECT public.start_direct(t.id('burak'), 'bak: instagram.com/ornek')$$, '22023', '"https://" olmadan yazılan bağlantı da olmaz', 'link_in_request');
 SELECT t.eq((SELECT (public.start_direct(t.id('ayse'), 'Tekrar selam')).id), t.id('dm_deniz_ayse'), 'aynı kişiye ikinci istek açılmaz, mevcut sohbet döner');
 SELECT t.login(t.id('ayse'));
 SELECT t.eq((SELECT count(*) FROM public.messages WHERE conversation_id = t.id('dm_deniz_ayse'))::integer, 1, 'alıcı isteği görür');
@@ -86,11 +95,20 @@ SELECT public.decline_request(t.id('dm_deniz_cem'));
 SELECT t.eq((SELECT count(*) FROM public.conversations WHERE id = t.id('dm_deniz_cem'))::integer, 0, 'silinen istek alıcıdan kalkar');
 SELECT t.login(t.id('deniz'));
 SELECT t.eq((SELECT count(*) FROM public.conversations WHERE id = t.id('dm_deniz_cem'))::integer, 1, 'gönderen isteğinin silindiğini bilmez');
+SELECT t.login(t.id('cem'));
+SELECT t.ok((SELECT (public.start_direct(t.id('deniz'), 'Pardon, şimdi gördüm')).accepted_at IS NOT NULL),
+            'sildiği isteğe kendisi yazan isteği kabul etmiş olur');
+SELECT t.eq((SELECT count(*) FROM public.messages WHERE conversation_id = t.id('dm_deniz_cem'))::integer, 2, 'yazdığı mesaj da gider');
 
 RESET ROLE;
 UPDATE private.config SET daily_requests = 2;
 SELECT t.login(t.id('deniz'));
 SELECT t.throws($$SELECT public.start_direct(t.id('burak'), 'Selam')$$, '54000', 'gecelik istek sınırı', 'request_limit');
+RESET ROLE;
+UPDATE private.config SET daily_requests = 20;
+UPDATE private.config SET daily_requests = 1;
+SELECT t.login(t.id('burak'));
+SELECT t.ok((SELECT (public.start_direct(t.id('deniz'), 'Selam')).id IS NOT NULL), 'karşılıklı takipleştiğine yazmak istek sınırından düşmez');
 RESET ROLE;
 UPDATE private.config SET daily_requests = 20;
 
@@ -107,6 +125,9 @@ SELECT t.eq((SELECT count(*) FROM public.messages WHERE conversation_id = t.id('
 SELECT t.login(t.id('deniz'));
 SELECT t.throws($$INSERT INTO public.messages (conversation_id, body) VALUES (t.id('dm_deniz_ayse'), 'Hey')$$, '42501', 'engellenen yazamaz');
 SELECT t.throws($$SELECT public.start_direct(t.id('ayse'), 'Hey')$$, 'P0002', 'engellenen yeni sohbet açamaz', 'recipient_unavailable');
+SELECT t.eq((SELECT count(*) FROM public.conversations WHERE id = t.id('dm_deniz_ayse'))::integer, 0, 'engellenen, engelleyenle sohbetini görmez');
+SELECT t.login(t.id('ayse'));
+SELECT t.eq((SELECT count(*) FROM public.conversations WHERE id = t.id('dm_deniz_ayse'))::integer, 0, 'engelleyen, engellenenle sohbeti (istek dahil) görmez');
 
 -- 04:00: eski gece anında görünmez olur, sonra silinir; yer bildirimleri kalır (K-10, K-16)
 SELECT t.at('2026-10-23 03:59:59+03');
@@ -126,5 +147,5 @@ SELECT t.ok((SELECT count(*) FROM public.check_ins WHERE cycle_date = '2026-10-2
 SELECT t.eq((SELECT evidence->>'body' FROM public.reports WHERE target_id = t.id('mesaj')), 'Selam Rıhtım!', 'şikâyet edilen mesaj kanıt olarak kalır');
 SELECT t.ok(EXISTS (SELECT 1 FROM cron.job WHERE jobname = 'here-gece-sonu' AND schedule = '* * * * *'), 'silme her dakika çalışacak şekilde kurulu');
 
-DELETE FROM public.blocks;
-DELETE FROM public.follows;
+DELETE FROM public.blocks WHERE blocker_id IN (SELECT id FROM t.ids) OR blocked_id IN (SELECT id FROM t.ids);
+DELETE FROM public.follows WHERE follower_id IN (SELECT id FROM t.ids) OR followee_id IN (SELECT id FROM t.ids);

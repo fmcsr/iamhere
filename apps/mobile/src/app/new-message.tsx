@@ -18,11 +18,14 @@ import { useT } from '@/i18n/use-t';
 export default function NewMessageScreen() {
   const theme = useTheme();
   const t = useT();
-  const { users, isMutual, following, openDirect } = useApp();
+  const { users, isMutual, following, openDirect, blocked } = useApp();
   const [query, setQuery] = useState('');
 
   const q = query.trim().toLocaleLowerCase('tr');
-  const found = users.filter((u) => !q || u.displayName.toLocaleLowerCase('tr').includes(q) || u.username.includes(q));
+  // Engellediğin kişiye yazılamaz; listede de yok.
+  const found = users.filter(
+    (u) => !blocked.includes(u.id) && (!q || u.displayName.toLocaleLowerCase('tr').includes(q) || u.username.includes(q)),
+  );
   const mutual = found.filter((u) => isMutual(u.id));
   const others = found.filter((u) => !isMutual(u.id)).sort((a, b) => Number(following.has(b.id)) - Number(following.has(a.id)));
 

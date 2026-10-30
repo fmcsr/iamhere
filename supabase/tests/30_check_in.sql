@@ -6,6 +6,7 @@ SELECT t.at('2026-10-17 22:00+03');   -- 17 Ekim gecesi
 
 SELECT t.login(t.id('ayse'));
 SELECT t.throws($$SELECT public.check_in(t.id('rihtim'), 40.9842, 29.0262)$$, 'P0001', '300 m''den uzaktan yer bildirilemez (K-17)', 'too_far');
+SELECT t.throws($$SELECT public.check_in(t.id('rihtim'), NULL, NULL)$$, '22004', 'konumsuz yer bildirilemez (K-17)', 'location_required');
 SELECT t.ok((SELECT (public.check_in(t.id('rihtim'), 40.9918, 29.0240)).id IS NOT NULL), '~190 m yakından yer bildirilir');
 SELECT t.eq((SELECT cycle_date FROM public.check_ins WHERE user_id = t.id('ayse')), date '2026-10-17', 'yer bildirimi o geceye yazılır');
 SELECT t.ok(EXISTS (SELECT 1 FROM public.conversations WHERE venue_id = t.id('rihtim')), 'gecenin ilk yer bildirimi mekân sohbetini açar');
@@ -28,15 +29,18 @@ SELECT t.check_in('sahne');
 SELECT t.at('2026-10-17 23:00+03');
 SELECT t.login(t.id('ayse'));
 SELECT t.eq((SELECT public.here_count(v) FROM public.venues v WHERE v.id = t.id('sahne')), 3, 'canlı sayı herkesi sayar (Ayşe, Burak, Cem)');
-SELECT t.eq((SELECT array_agg(username ORDER BY username) FROM public.venue_people(t.id('sahne'))), ARRAY['ayse', 'burak'],
+SELECT t.eq((SELECT array_agg(username ORDER BY username) FROM public.venue_people(t.id('sahne'))), ARRAY['test.ayse', 'test.burak'],
             'Burada listesi: ben ve karşılıklı takipleştiğim (Cem görünmez)');
 SELECT t.login(t.id('deniz'));
 SELECT t.eq((SELECT count(*) FROM public.venue_people(t.id('sahne')))::integer, 0, 'Burada listesi: kimseyle takipleşmeyen kimseyi görmez');
 SELECT t.eq((SELECT count(*) FROM public.check_ins WHERE user_id = t.id('ayse'))::integer, 0, 'bu geceki yer bildirimi göremeyene gizli');
+SELECT t.eq((SELECT public.night_count(p) FROM public.profiles p WHERE p.id = t.id('ayse')), 0, 'bu gece, konumunu göremeyenin anı sayısına eklenmez (S4)');
+SELECT t.login(t.id('burak'));
+SELECT t.eq((SELECT public.night_count(p) FROM public.profiles p WHERE p.id = t.id('ayse')), 1, 'konumunu görebilen bu geceyi de sayar');
 RESET ROLE;
 UPDATE public.profiles SET presence_visibility = 'everyone' WHERE id = t.id('cem');
 SELECT t.login(t.id('deniz'));
-SELECT t.eq((SELECT array_agg(username) FROM public.venue_people(t.id('sahne'))), ARRAY['cem'], 'Burada listesi: "Herkes" seçen herkese görünür');
+SELECT t.eq((SELECT array_agg(username) FROM public.venue_people(t.id('sahne'))), ARRAY['test.cem'], 'Burada listesi: "Herkes" seçen herkese görünür');
 
 -- Canlı sayı son 3 saat + "Hâlâ buradayım" (K-06); sohbete yazma hakkı bundan etkilenmez (50'de)
 SELECT t.at('2026-10-18 01:30+03');   -- 3,5 saat sonra, hâlâ aynı gece
@@ -66,5 +70,5 @@ SELECT t.eq((SELECT array_agg(name ORDER BY distance_m) FROM public.nearby_venue
             ARRAY['Rıhtım Açıkhava', 'Sahne Kadıköy'], 'yakındaki mekânlar yakından uzağa (600 m içinde)');
 
 RESET ROLE;
-UPDATE public.profiles SET presence_visibility = 'mutual', is_private = false;
-DELETE FROM public.follows;
+UPDATE public.profiles SET presence_visibility = 'mutual', is_private = false WHERE id IN (SELECT id FROM t.ids);
+DELETE FROM public.follows WHERE follower_id IN (SELECT id FROM t.ids) OR followee_id IN (SELECT id FROM t.ids);

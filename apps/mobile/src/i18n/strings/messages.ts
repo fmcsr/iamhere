@@ -65,6 +65,11 @@ export const tr = {
     reportHint: 'Bildirmek veya engellemek için basılı tut',
     incomingRequest: (name: string) => `${name} sana mesaj isteği gönderdi. Kabul etmeden yanıt yazamazsın.`,
     waitingAccept: (name: string) => `İsteğin gönderildi. ${name} kabul edene kadar yeni mesaj yazamazsın.`,
+    /** Mesaj isteğinin ilk mesajında bağlantı olmaz (K-08). */
+    linkInRequest: {
+      title: 'Bağlantı gönderilemez',
+      message: 'Mesaj isteğinde bağlantı olmaz. Karşı taraf kabul edince paylaşabilirsin.',
+    },
     /** "+" düğmesi: plan, fotoğraf, buluşma noktası. */
     attach: {
       a11y: 'Ekle: plan, fotoğraf, buluşma noktası',
@@ -156,6 +161,10 @@ export const en: typeof tr = {
     reportHint: 'Touch and hold to report or block',
     incomingRequest: (name: string) => `${name} sent you a message request. You can’t reply until you accept.`,
     waitingAccept: (name: string) => `Request sent. You can’t send more messages until ${name} accepts.`,
+    linkInRequest: {
+      title: 'Links aren’t allowed',
+      message: 'Message requests can’t include links. You can share them once they accept.',
+    },
     attach: {
       a11y: 'Add a plan, photo or meeting point',
       title: 'Add',

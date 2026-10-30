@@ -3,7 +3,7 @@ import { Image } from 'expo-image';
 import * as ImagePicker from 'expo-image-picker';
 import { router, Stack } from 'expo-router';
 import { useRef, useState, type ReactNode } from 'react';
-import { ActionSheetIOS, Alert, Linking, Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 
 import { Glass, GlassCard } from '@/components/glass';
 import { Icon } from '@/components/icon';
@@ -15,34 +15,10 @@ import { Gap, Type } from '@/constants/theme';
 import { INTERESTS, MAX_INTERESTS } from '@/data/mock';
 import { useApp } from '@/data/store';
 import { useTheme } from '@/hooks/use-theme';
-import { strings } from '@/i18n';
 import { useT } from '@/i18n/use-t';
+import { showMenu, type MenuChoice } from '@/lib/menu';
 import { dropPhoto, keepPhoto } from '@/lib/profile';
 import { BIO_MAX, cleanUsername, NAME_MAX, usernameProblem } from '@/lib/profile-rules';
-
-type Choice = { label: string; destructive?: boolean; onPress: () => void };
-
-/** Yerel seçenek listesi (iOS'ta alttan açılan eylem sayfası). */
-function choose(title: string, choices: Choice[]) {
-  const cancel = strings().actions.cancel;
-  if (Platform.OS === 'ios') {
-    const destructive = choices.findIndex((c) => c.destructive);
-    ActionSheetIOS.showActionSheetWithOptions(
-      {
-        title,
-        options: [...choices.map((c) => c.label), cancel],
-        cancelButtonIndex: choices.length,
-        destructiveButtonIndex: destructive >= 0 ? destructive : undefined,
-      },
-      (index) => choices[index]?.onPress(),
-    );
-  } else {
-    Alert.alert(title, undefined, [
-      ...choices.map((c) => ({ text: c.label, style: c.destructive ? ('destructive' as const) : ('default' as const), onPress: c.onPress })),
-      { text: cancel, style: 'cancel' as const },
-    ]);
-  }
-}
 
 /**
  * Profili düzenle (TASARIM.md §5.8, T-28): profildeki kalemden ve Ayarlar › Hesap'tan açılır. Üstte profildeki
@@ -116,19 +92,19 @@ export default function EditProfileScreen() {
   };
 
   // Simülatörde kamera yok; "Fotoğraf çek" yalnızca cihazda.
-  const sources = (kind: 'avatar' | 'cover'): Choice[] => [
+  const sources = (kind: 'avatar' | 'cover'): MenuChoice[] => [
     { label: edit.fromLibrary, onPress: () => pickPhoto(kind, 'library') },
     ...(Device.isDevice ? [{ label: edit.takePhoto, onPress: () => pickPhoto(kind, 'camera') }] : []),
   ];
 
   const editAvatar = () =>
-    choose(edit.avatarTitle, [
+    showMenu(edit.avatarTitle, [
       ...sources('avatar'),
       ...(avatarUri ? [{ label: edit.removePhoto, destructive: true, onPress: () => setAvatarUri(undefined) }] : []),
     ]);
 
   const editCover = () =>
-    choose(edit.coverTitle, [
+    showMenu(edit.coverTitle, [
       ...sources('cover'),
       ...(coverUri ? [{ label: edit.useLastNight, onPress: () => setCoverUri(undefined) }] : []),
     ]);

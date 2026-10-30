@@ -1,7 +1,7 @@
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useHeaderHeight } from 'expo-router/react-navigation';
 import { useEffect, useRef, useState } from 'react';
-import { ActionSheetIOS, Alert, FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, FlatList, Keyboard, KeyboardAvoidingView, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Glass, GlassCard, GlassGroup } from '@/components/glass';
@@ -15,6 +15,8 @@ import { useApp } from '@/data/store';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n/use-t';
 import { confirmLeave, openDirections, startCheckIn } from '@/lib/check-in';
+import { hasLink } from '@/lib/links';
+import { showMenu } from '@/lib/menu';
 import { suggestedPlanTime, useNight } from '@/lib/night';
 
 type Row = { message: Message; grouped: boolean };
@@ -34,7 +36,7 @@ export default function ChatScreen() {
   const insets = useSafeAreaInsets();
   const { id } = useLocalSearchParams<{ id: string }>();
   const {
-    conversations,
+    conversationById,
     messages,
     venueById,
     userById,
@@ -68,11 +70,11 @@ export default function ChatScreen() {
 
   // Her mekânın bir grup sohbeti var (c-<mekân>); listede kaydı olmasa da açılabilir (Mesajlar › Grup sohbetleri).
   const venueChat = id?.startsWith('c-v') && venueById(id.slice(2)) ? ({ id, kind: 'venue', venueId: id.slice(2) } as const) : undefined;
-  const conversation = conversations.find((c) => c.id === id) ?? venueChat;
+  const conversation = conversationById(id) ?? venueChat;
   if (!conversation) return <Text style={{ color: theme.text, padding: 16 }}>{t.messages.chat.notFound}</Text>;
 
-  // Engellediğin kişinin mesajları görünmez.
-  const thread = messages.filter((m) => m.conversationId === id && !blocked.includes(m.senderId));
+  // Engellediğin kişinin mesajları store'da süzülür, burada görünmez.
+  const thread = messages.filter((m) => m.conversationId === id);
   const isVenue = conversation.kind === 'venue';
   const venue = isVenue ? venueById(conversation.venueId) : undefined;
   const other = !isVenue ? userById(conversation.userId) : undefined;
@@ -98,6 +100,11 @@ export default function ChatScreen() {
   const send = () => {
     const text = draft.trim();
     if (!text) return;
+    // Gönderilen istekte yazılabilen tek mesaj ilk mesaj; onda bağlantı olmaz (K-08).
+    if (conversation.kind === 'direct' && conversation.status === 'sent' && hasLink(text)) {
+      Alert.alert(t.messages.chat.linkInRequest.title, t.messages.chat.linkInRequest.message);
+      return;
+    }
     sendMessage(conversation.id, text);
     setDraft('');
   };
@@ -118,16 +125,12 @@ export default function ChatScreen() {
 
   const openAttachments = () => {
     const { attach } = t.messages.chat;
-    const options = [t.plan, attach.photo, attach.meetingPoint];
-    const handle = (index: number) => {
-      if (index === 0) createPlan();
-      else if (index < options.length) Alert.alert(options[index], attach.notYet);
-    };
-    if (Platform.OS === 'ios') {
-      ActionSheetIOS.showActionSheetWithOptions({ options: [...options, t.actions.cancel], cancelButtonIndex: options.length }, handle);
-    } else {
-      Alert.alert(attach.title, undefined, [...options.map((text, i) => ({ text, onPress: () => handle(i) })), { text: t.actions.cancel, style: 'cancel' }]);
-    }
+    const notYet = (label: string) => ({ label, onPress: () => Alert.alert(label, attach.notYet) });
+    showMenu(Platform.OS === 'ios' ? undefined : attach.title, [
+      { label: t.plan, onPress: createPlan },
+      notYet(attach.photo),
+      notYet(attach.meetingPoint),
+    ]);
   };
 
   const header = (
@@ -215,8 +218,17 @@ export default function ChatScreen() {
   }
 
   const renderItem = ({ item: { message, grouped } }: { item: Row }) => {
-    if (message.plan) return <PlanCard message={message} readOnly={readOnly} />;
     const mine = message.senderId === 'me';
+    if (message.plan) {
+      const author = mine ? undefined : userById(message.senderId);
+      return (
+        <PlanCard
+          message={message}
+          readOnly={readOnly}
+          onLongPress={author && (() => safetyMenu({ title: `@${author.username}`, userId: author.id, kind: 'message', id: message.id }))}
+        />
+      );
+    }
     const spacing = { paddingTop: grouped ? 2 : 12 };
     if (mine) {
       return (
@@ -398,8 +410,11 @@ export default function ChatScreen() {
   );
 }
 
-/** Plan kartı: "Ben de varım" → "Varsın" (geri alınabilir). Ayrıldığın mekânın sohbetinde plana katılınmaz (K-06). */
-function PlanCard({ message, readOnly }: { message: Message; readOnly: boolean }) {
+/**
+ * Plan kartı: "Ben de varım" → "Varsın" (geri alınabilir). Ayrıldığın mekânın sohbetinde plana katılınmaz (K-06).
+ * Başkasının planına basılı tutunca Bildir / Engelle / Sessize al (`onLongPress`).
+ */
+function PlanCard({ message, readOnly, onLongPress }: { message: Message; readOnly: boolean; onLongPress?: () => void }) {
   const theme = useTheme();
   const t = useT();
   const { joinedPlans, togglePlan, userById, users } = useApp();
@@ -408,33 +423,35 @@ function PlanCard({ message, readOnly }: { message: Message; readOnly: boolean }
   const going = plan.going + (joined ? 1 : 0);
   const author = message.senderId === 'me' ? null : `@${userById(message.senderId).username}`;
   return (
-    <GlassCard style={styles.plan}>
-      <Text style={[Type.caption, { color: theme.textSecondary }]}>{t.messages.plan.shared(author, minutesAgo(message.createdAt, t))}</Text>
-      <View style={styles.planHead}>
-        <Text style={styles.planEmoji}>{plan.emoji}</Text>
-        <View style={{ flex: 1, gap: 2 }}>
-          <Text style={[Type.headline, { color: theme.text }]}>{plan.title}</Text>
-          <Text style={[Type.subheadline, { color: theme.textSecondary }]}>
-            {plan.time} · {plan.place}
-          </Text>
+    <Pressable onLongPress={onLongPress} disabled={!onLongPress} accessibilityHint={onLongPress && t.messages.chat.reportHint}>
+      <GlassCard style={styles.plan}>
+        <Text style={[Type.caption, { color: theme.textSecondary }]}>{t.messages.plan.shared(author, minutesAgo(message.createdAt, t))}</Text>
+        <View style={styles.planHead}>
+          <Text style={styles.planEmoji}>{plan.emoji}</Text>
+          <View style={{ flex: 1, gap: 2 }}>
+            <Text style={[Type.headline, { color: theme.text }]}>{plan.title}</Text>
+            <Text style={[Type.subheadline, { color: theme.textSecondary }]}>
+              {plan.time} · {plan.place}
+            </Text>
+          </View>
         </View>
-      </View>
-      {message.text ? <Text style={[Type.body, { color: theme.text }]}>{message.text}</Text> : null}
-      <View style={styles.planFoot}>
-        {going > 0 && <AvatarStack users={users.slice(0, Math.min(3, going))} size={24} />}
-        <Text style={[Type.footnote, { color: theme.textSecondary, flex: 1 }]}>
-          {going > 0 ? t.messages.plan.going(t.people(going)) : t.messages.plan.beFirst}
-        </Text>
-        <ActionButton
-          title={joined ? t.messages.plan.joined : t.messages.plan.join}
-          systemImage={joined ? 'checkmark' : undefined}
-          variant={joined ? 'filled' : 'tonal'}
-          size="regular"
-          disabled={readOnly}
-          onPress={() => togglePlan(message.id)}
-        />
-      </View>
-    </GlassCard>
+        {message.text ? <Text style={[Type.body, { color: theme.text }]}>{message.text}</Text> : null}
+        <View style={styles.planFoot}>
+          {going > 0 && <AvatarStack users={users.slice(0, Math.min(3, going))} size={24} />}
+          <Text style={[Type.footnote, { color: theme.textSecondary, flex: 1 }]}>
+            {going > 0 ? t.messages.plan.going(t.people(going)) : t.messages.plan.beFirst}
+          </Text>
+          <ActionButton
+            title={joined ? t.messages.plan.joined : t.messages.plan.join}
+            systemImage={joined ? 'checkmark' : undefined}
+            variant={joined ? 'filled' : 'tonal'}
+            size="regular"
+            disabled={readOnly}
+            onPress={() => togglePlan(message.id)}
+          />
+        </View>
+      </GlassCard>
+    </Pressable>
   );
 }
 

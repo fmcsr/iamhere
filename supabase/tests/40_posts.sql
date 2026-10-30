@@ -62,9 +62,42 @@ SELECT t.eq((SELECT count(*) FROM public.post_tags WHERE post_id = t.id('paylasi
 SELECT t.throws($$INSERT INTO public.post_tags (post_id, user_id) VALUES (t.id('paylasim'), t.id('cem'))$$, '42501', 'karşılıklı takipleşmeyen etiketlenemez');
 SELECT t.throws($$INSERT INTO public.post_tags (post_id, user_id) VALUES (t.id('paylasim'), t.id('deniz'))$$, '42501', 'o gece mekânda olmayan etiketlenemez');
 SELECT t.login(t.id('burak'));
-SELECT t.throws($$INSERT INTO public.post_tags (post_id, user_id) VALUES (t.id('paylasim'), t.id('burak'))$$, '42501', 'başkasının paylaşımına etiket eklenemez');
+SELECT t.throws($$INSERT INTO public.post_tags (post_id, user_id) VALUES (t.id('paylasim'), t.id('ayse'))$$, '42501', 'başkasının paylaşımına etiket eklenemez');
 DELETE FROM public.post_tags WHERE post_id = t.id('paylasim') AND user_id = t.id('burak');
 SELECT t.eq((SELECT count(*) FROM public.post_tags WHERE post_id = t.id('paylasim'))::integer, 0, 'etiketlenen etiketi kaldırabilir');
+
+-- Etiket "şu an burada" ayarına uyar (S4): bu geceki etiket, etiketlenenin de orada olduğunu söyler
+RESET ROLE;
+UPDATE public.profiles SET presence_visibility = 'nobody' WHERE id = t.id('burak');
+SELECT t.login(t.id('ayse'));
+SELECT t.throws($$INSERT INTO public.post_tags (post_id, user_id) VALUES (t.id('paylasim'), t.id('burak'))$$, '42501', '"Kimse" seçen etiketlenemez (S4)');
+RESET ROLE;
+UPDATE public.profiles SET presence_visibility = 'mutual' WHERE id = t.id('burak');
+SELECT t.login(t.id('ayse'));
+INSERT INTO public.post_tags (post_id, user_id) VALUES (t.id('paylasim'), t.id('burak'));
+SELECT t.login(t.id('deniz'));
+SELECT t.eq((SELECT count(*) FROM public.post_tags WHERE post_id = t.id('paylasim'))::integer, 0, 'bu geceki etiket, etiketlenenin konumunu göremeyene görünmez');
+SELECT t.login(t.id('burak'));
+SELECT t.eq((SELECT count(*) FROM public.post_tags WHERE post_id = t.id('paylasim'))::integer, 1, 'etiketlenen kendi etiketini görür');
+
+-- Paylaşımı göremeyen etiketlenen de etiketini kaldırır; engelleyince aradaki etiketler kalkar
+RESET ROLE;
+UPDATE public.profiles SET is_private = true WHERE id = t.id('ayse');
+DELETE FROM public.follows WHERE follower_id = t.id('burak') AND followee_id = t.id('ayse');
+SELECT t.login(t.id('burak'));
+DELETE FROM public.post_tags WHERE post_id = t.id('paylasim') AND user_id = t.id('burak');
+RESET ROLE;
+SELECT t.eq((SELECT count(*) FROM public.post_tags WHERE post_id = t.id('paylasim'))::integer, 0, 'paylaşımı göremeyen etiketlenen de etiketini kaldırır');
+UPDATE public.profiles SET is_private = false WHERE id = t.id('ayse');
+INSERT INTO public.follows (follower_id, followee_id) VALUES (t.id('burak'), t.id('ayse'));
+SELECT t.login(t.id('ayse'));
+INSERT INTO public.post_tags (post_id, user_id) VALUES (t.id('paylasim'), t.id('burak'));
+SELECT t.login(t.id('burak'));
+INSERT INTO public.blocks (blocker_id, blocked_id) VALUES (t.id('burak'), t.id('ayse'));
+RESET ROLE;
+SELECT t.eq((SELECT count(*) FROM public.post_tags WHERE post_id = t.id('paylasim'))::integer, 0, 'engelleyince aradaki etiketler kalkar');
+DELETE FROM public.blocks WHERE blocker_id = t.id('burak') AND blocked_id = t.id('ayse');
+INSERT INTO public.follows (follower_id, followee_id) VALUES (t.id('ayse'), t.id('burak')), (t.id('burak'), t.id('ayse'));
 
 -- Beğeni (betada yorum yok)
 SELECT t.login(t.id('deniz'));
@@ -82,4 +115,4 @@ DELETE FROM public.posts WHERE id = t.id('paylasim');
 SELECT t.eq((SELECT count(*) FROM public.posts WHERE id = t.id('paylasim'))::integer, 0, 'kişi kendi paylaşımını siler');
 
 RESET ROLE;
-DELETE FROM public.follows;
+DELETE FROM public.follows WHERE follower_id IN (SELECT id FROM t.ids) OR followee_id IN (SELECT id FROM t.ids);

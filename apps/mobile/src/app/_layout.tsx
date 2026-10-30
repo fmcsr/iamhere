@@ -50,10 +50,10 @@ export default function RootLayout() {
 function RootStack() {
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
   const backdrop = useBackdrop();
-  const { settings, appearanceLoaded, lang, signedIn, stillHere, leaveVenue } = useApp();
+  const { settings, appearanceLoaded, lang, signedIn, checkIn, stillHere, leaveVenue } = useApp();
   const title = STRINGS[lang].titles;
   // "Hâlâ orada mısın?" bildiriminin düğmeleri (K-06).
-  useStillHereResponses(STRINGS[lang], { onStillHere: stillHere, onLeft: leaveVenue });
+  useStillHereResponses(STRINGS[lang], { venueId: checkIn?.venueId, onStillHere: stillHere, onLeft: leaveVenue });
   const ready = appearanceLoaded && (settings.appearance === 'system' || settings.appearance === scheme);
 
   useEffect(() => {
