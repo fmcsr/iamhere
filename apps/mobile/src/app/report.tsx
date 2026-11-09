@@ -48,13 +48,13 @@ export default function ReportScreen() {
   const missing =
     !general && !reason ? r.needReason : noteRequired && note.trim().length < NOTE_MIN ? r.needNote(NOTE_MIN) : undefined;
 
-  const send = () => {
+  const send = async () => {
     if (missing) return;
     const target: ReportTarget = general
       ? { kind: 'other' }
       : { kind: params.kind as 'user' | 'post' | 'message', id: params.id!, userId: params.user! };
-    // Ekibe bildir'de konu seçilmediyse "Başka bir şey".
-    submitReport(target, reason ?? 'diger', note);
+    // Ekibe bildir'de konu seçilmediyse "Başka bir şey". Önce bildirim: kanıt, engellemeden önceki hâliyle saklansın.
+    await submitReport(target, reason ?? 'diger', note);
     if (person && canBlock && alsoBlock) block(person.id);
     setSent(true);
   };

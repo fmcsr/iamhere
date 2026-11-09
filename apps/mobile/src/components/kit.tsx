@@ -46,7 +46,10 @@ export function messagePreview(message: Message, t: Strings = strings()): string
 }
 
 export function formatDistance(meters: number, t: Strings = strings()): string {
-  // Türkçede ondalık virgül ("1,8 km"), İngilizcede nokta ("1.8 km").
+  // Konum yokken (izin verilmedi ya da henüz alınmadı) mesafe yazılmaz.
+  if (!Number.isFinite(meters)) return '—';
+  // Türkçede ondalık virgül ("1,8 km"), İngilizcede nokta ("1.8 km"); uzak şehirler km olarak yuvarlanır.
+  if (meters >= 100_000) return `${Math.round(meters / 1000).toLocaleString(t.decimal === ',' ? 'tr-TR' : 'en-GB')} km`;
   return meters < 1000 ? `${meters} m` : `${(meters / 1000).toFixed(1).replace('.', t.decimal)} km`;
 }
 

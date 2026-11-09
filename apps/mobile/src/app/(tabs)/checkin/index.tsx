@@ -22,7 +22,7 @@ import { confirmLeave, startCheckIn } from '@/lib/check-in';
 const LIST_RADIUS_M = 1000;
 
 /**
- * Buradayım (TASARIM.md §5.3): listede yalnızca yakındaki mekânlar (1 km içi, K-02); 300 m dışındakiler
+ * Buradayım (TASARIM.md §5.3): listede yalnızca yakındaki mekânlar (1 km içi, K-02); yer bildirilemeyecek kadar uzaktakiler
  * soluk, yanlarında yol tarifi (S5). Harita gezilebilir, aramada tüm mekânlar çıkar. Yakındaki mekâna dokununca yer bildirme
  * sayfası (başka bir mekândaysan önce geçiş onayı, K-06), uzağa dokununca mekân sayfası, zaten yer bildirdiğin
  * mekâna dokununca sohbeti açılır. Bulunduğun mekânın kartında "Ayrıldım" var.
@@ -30,7 +30,7 @@ const LIST_RADIUS_M = 1000;
 export default function CheckInScreen() {
   const theme = useTheme();
   const t = useT();
-  const { venues, checkIn, venueById, leaveVenue } = useApp();
+  const { venues, checkIn, venueById, leaveVenue, canCheckIn } = useApp();
   const [query, setQuery] = useState('');
 
   const matches = [...venues]
@@ -44,7 +44,7 @@ export default function CheckInScreen() {
     if (id === checkIn?.venueId) return router.push({ pathname: '/chat/[id]', params: { id: `c-${id}` } });
     const venue = venueById(id);
     if (!venue) return;
-    if (venue.distanceM > CHECK_IN_RADIUS_M) return router.push({ pathname: '/venue/[id]', params: { id } });
+    if (!canCheckIn(id)) return router.push({ pathname: '/venue/[id]', params: { id } });
     startCheckIn(t, venue, current);
   };
 
@@ -93,7 +93,7 @@ export default function CheckInScreen() {
               showMe
               zoom={0.012}
               recenter
-              // Harita gezilebilir; ama yer bildirimi yine yalnızca 300 m içinde (K-17): uzak pin mekân sayfasını açar,
+              // Harita gezilebilir; ama yer bildirimi yine yalnızca mekânın yakınında (K-17): uzak pin mekân sayfasını açar,
               // yakındaki pin alttan yer bildirme sayfasını (iğneyi aşağı kaydır, T-26).
               onSelect={openVenue}
             />
@@ -106,7 +106,7 @@ export default function CheckInScreen() {
           <Text style={[Type.section, { color: theme.text }]}>{t.home.checkin.nearby}</Text>
           <GlassCard style={styles.list}>
             {nearby.map((v, i) => {
-              const tooFar = v.distanceM > CHECK_IN_RADIUS_M;
+              const tooFar = !canCheckIn(v.id);
               return (
                 <View key={v.id}>
                   {i > 0 && <View style={[styles.separator, { backgroundColor: theme.separator }]} />}

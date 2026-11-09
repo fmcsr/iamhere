@@ -137,6 +137,16 @@ Güncel şema `supabase/migrations` klasöründe ve bugüne kadarki bütün kara
 - **Supabase denetimi** (`supabase db advisors`): "giriş yapan kullanıcı bu yetkili fonksiyonu çağırabilir" uyarıları bilinçlidir. Yer bildirimi, mesaj isteği, sayılar ve hesap silme bu fonksiyonlarla yapılır; her biri işlemi yapanı `auth.uid()` ile kendisi doğrular. `venue_accounts` tablosunun politikasız olması da bilinçlidir (K-12).
 - `db/` klasöründeki ilk model ve testleri başvuru için duruyor; aşağıdaki §5 ve §6 o modeli anlatır.
 
+### 5.0.1 Uygulamanın bağlantısı (09.11.2026)
+
+- **Giriş:** her telefon kendi hesabıyla, şifresiz (Supabase anonim giriş; panelde "Allow anonymous sign-ins" açık olmalı). Hesap açılınca `welcome/profile` ad ve kullanıcı adını sorar; profil açılınca deneme dünyasındaki sahte kişilerle takipleşmiş başlanır. Apple ve telefon doğrulaması ileride aynı hesaba bağlanır. Çıkış yapan bu hesaba bir daha giremez.
+- **Okuma:** `src/data/db.ts` her şeyi tek seferde okur (profiller, mekânlar, takipler, engeller, son 90 günün yer bildirimleri, son 300 paylaşım, kaydedilenler, bu gecenin sohbetleri, mesajlar, planlar). Neyin görüneceğini veritabanının kuralları (RLS) süzer; uygulama yalnızca gösterir. Dakikada bir, gece 04:00'te ve her yazmadan sonra yeniden okunur; mesaj, plan ve katılımlar Realtime ile anında gelir.
+- **Kimlikler:** veritabanında UUID; uygulamada kendi hesabın her yerde `me`. Sohbetler `c-<mekân>` ve `c-<kişi>`; birebir sohbet ilk mesajla (`start_direct`) açılır.
+- **Konum:** telefonun gerçek konumu (expo-location, uygulama açıkken); yer bildirme mekânın yarıçapı içinde (30 m, açık alanlarda 100 m). Konum yoksa mekânlar yine listelenir ve aranır, yer bildirilemez.
+- **Fotoğraflar:** paylaşım fotoğrafı `posts` deposuna (`<kişi>/…`), profil fotoğrafı `profiles` deposuna yüklenir; gizli depodaki fotoğraflar bir saatlik adresle gösterilir. Sahte kişilerin fotoğrafları dış bağlantı (Unsplash, randomuser).
+- **Telefonda kalanlar:** görünüm, dil, tasarım denemesi, okunan sohbetler, sessize alınanlar.
+- **Ayarlar:** `apps/mobile/.env` (depoya girmez; örnek `.env.example`): proje adresi ve herkese açık anahtar.
+
 ### 5.1 İlk model (`db/`)
 
 İki şema var ve sınırı nettir: **`core` asla sohbet içeriği veya konum tutmaz; `ephemeral` asla 04:00'ü geçmez.** Aşağıdaki tablo ilk ürün modeline göre yazılan şemayı anlatır; K-16 gereği paylaşımlar ve yer bildirimleri `ephemeral`'a değil kalıcı tablolara eklenecek (§14).

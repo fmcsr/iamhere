@@ -1,4 +1,7 @@
-/** Hoş geldin ve giriş (K-09: telefon + Apple + Google). Prototipte her yol başarılı; gerçek doğrulama yok. */
+/**
+ * Hoş geldin ve giriş (K-09: telefon + Apple + Google). Şimdilik her yol telefona şifresiz bir hesap açar (09.11.2026);
+ * Apple ve telefon doğrulaması sonra bu hesaba bağlanır.
+ */
 export const tr = {
   tagline: 'Neredeysen oradakilerle konuş.',
   pitch: 'Mekâna gel, yerini bildir, bu gece orada olanlarla sohbet et. Sohbetler her gece 04:00’te sıfırlanır.',
@@ -14,6 +17,10 @@ export const tr = {
   codeNote: (phone: string) => `${phone} numarasına gönderilen 6 haneli kod. Prototipte her kod geçerli.`,
   verify: 'Doğrula',
   changeNumber: 'Numarayı değiştir',
+  profileTitle: 'Seni nasıl tanısınlar?',
+  profileNote: 'Mekân sohbetlerinde @kullanıcı adınla görünürsün. İkisini de sonra Profili düzenle’den değiştirebilirsin.',
+  usernamePlaceholder: 'kullanıcı adı',
+  start: 'Başla',
 };
 
 export const en: typeof tr = {
@@ -31,4 +38,8 @@ export const en: typeof tr = {
   codeNote: (phone: string) => `The 6-digit code sent to ${phone}. Any code works in the prototype.`,
   verify: 'Verify',
   changeNumber: 'Change number',
+  profileTitle: 'How should people know you?',
+  profileNote: 'In venue chats you appear with your @username. You can change both later in Edit profile.',
+  usernamePlaceholder: 'username',
+  start: 'Start',
 };

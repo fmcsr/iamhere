@@ -109,11 +109,13 @@ export default function CheckInSheet() {
     if (!result.canceled) setPhoto(result.assets[0].uri);
   };
 
-  // İğne saplanınca yer bildirilir; saplanış görünür görünmez doğrudan sohbete geçilir.
-  const onPinned = () => {
-    doCheckIn({ venueId: venue.id, text: caption, imageUri: photo, tagged });
+  // İğne saplanınca yer bildirilir (telefonun konumuyla; mesafeyi veritabanı da denetler). Olursa doğrudan sohbete
+  // geçilir; olmazsa nedeni söylenir ve sayfa kapanır.
+  const onPinned = async () => {
+    const conversationId = await doCheckIn({ venueId: venue.id, text: caption, imageUri: photo, tagged });
+    if (!conversationId) return close();
     setTimeout(
-      () => close(from === 'chat' ? undefined : () => router.push({ pathname: '/chat/[id]', params: { id: `c-${venue.id}` } })),
+      () => close(from === 'chat' ? undefined : () => router.push({ pathname: '/chat/[id]', params: { id: conversationId } })),
       PIN_SETTLE_MS,
     );
   };

@@ -53,7 +53,14 @@
           "enableRemoteNotifications": false
         }
       ],
-      "./plugins/with-xcassets"
+      "./plugins/with-xcassets",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Yakındaki mekânları göstermek ve bulunduğun mekânda yer bildirebilmek için konumun kullanılır; konumun saklanmaz."
+        }
+      ],
+      "expo-sqlite"
     ],
     "experiments": {
       "typedRoutes": true,

@@ -23,10 +23,11 @@ export default function CodeStep() {
   // Otomatik doğrulama ile Doğrula düğmesi aynı anda tetiklenirse bir kez girilsin.
   const done = useRef(false);
 
-  const verify = () => {
+  const verify = async () => {
     if (done.current) return;
     done.current = true;
-    signIn();
+    if (await signIn()) router.replace('/welcome/profile');
+    else done.current = false;
   };
 
   const onChangeText = (text: string) => {

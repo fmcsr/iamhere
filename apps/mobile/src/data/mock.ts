@@ -18,6 +18,10 @@ export type Venue = {
   coverUri: string;
   /** "Bu gece" ızgarasındaki fotoğraflar. */
   nightPhotos: string[];
+  /** Şehir (veritabanında: istanbul, newyork, losangeles, london, barcelona). */
+  city?: string;
+  /** Yer bildirme yarıçapı (m): varsayılan 30, açık alanlarda 100 (09.11.2026). */
+  radiusM?: number;
 };
 
 /** "Şu an burada kimler görsün" (ROTA §14 S4): Burada listesi, profildeki halka ve bu geceki yer bildirimi. */
@@ -82,7 +86,8 @@ export type Conversation =
   | { id: string; kind: 'venue'; venueId: string }
   | { id: string; kind: 'direct'; userId: string; status: 'inbox' | 'request' | 'sent' };
 
-export const CHECK_IN_RADIUS_M = 300;
+/** Yer bildirme yarıçapı (m): varsayılan; açık alanlarda mekân başına 100 (09.11.2026). */
+export const CHECK_IN_RADIUS_M = 30;
 
 const min = (m: number) => Date.now() - m * 60_000;
 

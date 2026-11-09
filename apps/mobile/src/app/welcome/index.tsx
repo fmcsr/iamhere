@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router } from 'expo-router';
+import { Redirect, router } from 'expo-router';
 import { Platform, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -12,13 +12,19 @@ import { useT } from '@/i18n/use-t';
 
 /**
  * Hoş geldin (giriş öncesi): simge, ad, kısa tanıtım ve üç giriş yolu (K-09). Zemin marka gradyanı.
- * Apple ve Google prototipte doğrudan girer; telefon numara ve kod adımlarına gider (welcome/phone.tsx, welcome/code.tsx).
+ * Apple ve Google şimdilik telefona şifresiz bir hesap açar; telefon numara ve kod adımlarına gider (welcome/phone.tsx,
+ * welcome/code.tsx). Hesap açılınca ad ve kullanıcı adı (welcome/profile.tsx); yarıda kaldıysa açılışta oraya dönülür.
  */
 export default function Welcome() {
   const theme = useTheme();
   const t = useT().auth;
-  const { signIn } = useApp();
+  const { signIn, needsProfile } = useApp();
   const insets = useSafeAreaInsets();
+  const start = async () => {
+    if (await signIn()) router.replace('/welcome/profile');
+  };
+
+  if (needsProfile) return <Redirect href="/welcome/profile" />;
 
   return (
     // Sığdığı sürece kaymaz; küçük ekranda ya da büyük yazı boyutunda düğmeler ekran dışında kalmasın diye kayar.
@@ -35,9 +41,9 @@ export default function Welcome() {
 
       <View style={styles.actions}>
         {Platform.OS === 'ios' && (
-          <ActionButton title={t.apple} systemImage="apple.logo" onPress={signIn} color={theme.text} labelColor={theme.background} fullWidth />
+          <ActionButton title={t.apple} systemImage="apple.logo" onPress={start} color={theme.text} labelColor={theme.background} fullWidth />
         )}
-        <ActionButton title={t.google} variant="glass" onPress={signIn} fullWidth />
+        <ActionButton title={t.google} variant="glass" onPress={start} fullWidth />
         <ActionButton title={t.phone} systemImage="phone" variant="glass" onPress={() => router.push('/welcome/phone')} fullWidth />
         <Text style={[Type.caption, styles.center, styles.terms, { color: theme.textSecondary }]}>{t.terms}</Text>
       </View>

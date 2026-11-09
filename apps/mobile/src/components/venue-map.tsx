@@ -6,7 +6,8 @@ import MapView, { Circle, Marker } from 'react-native-maps';
 import { Glass } from '@/components/glass';
 import { Icon } from '@/components/icon';
 import { Text } from '@/components/text';
-import { ME_LOCATION, type Venue } from '@/data/mock';
+import type { Venue } from '@/data/mock';
+import { useApp } from '@/data/store';
 import { useColorScheme } from '@/hooks/use-color-scheme';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n/use-t';
@@ -19,7 +20,7 @@ export type VenueMapProps = {
   style?: StyleProp<ViewStyle>;
   /** Yer bildirme yarıçapı (m): kullanıcının çevresinde daire çizer. */
   radius?: number;
-  /** Kullanıcının (sahte) konumunu göster. */
+  /** Telefonun konumunu göster (izin verildiyse). */
   showMe?: boolean;
   /** Küçük önizleme haritalarında kaydırma/yakınlaştırma kapalı. */
   interactive?: boolean;
@@ -34,7 +35,10 @@ export function VenueMap({ venues, selectedId, onSelect, style, radius, showMe, 
   const theme = useTheme();
   const t = useT();
   const scheme = useColorScheme() === 'dark' ? 'dark' : 'light';
-  const center = showMe ? ME_LOCATION : { latitude: 40.988, longitude: 29.027 };
+  const { location } = useApp();
+  // Konum yoksa ilk mekân (ya da İstanbul) ortada.
+  const fallback = venues[0] ? { latitude: venues[0].latitude, longitude: venues[0].longitude } : { latitude: 41.015, longitude: 28.98 };
+  const center = showMe && location ? location : fallback;
   const region = { ...center, latitudeDelta: zoom, longitudeDelta: zoom };
   const mapRef = useRef<MapView>(null);
 
@@ -50,11 +54,11 @@ export function VenueMap({ venues, selectedId, onSelect, style, radius, showMe, 
       rotateEnabled={false}
       scrollEnabled={interactive}
       zoomEnabled={interactive}>
-      {radius !== undefined && (
-        <Circle center={ME_LOCATION} radius={radius} strokeColor={theme.accent} strokeWidth={1.5} fillColor="rgba(225, 29, 73, 0.10)" />
+      {radius !== undefined && location && (
+        <Circle center={location} radius={radius} strokeColor={theme.accent} strokeWidth={1.5} fillColor="rgba(225, 29, 73, 0.10)" />
       )}
-      {showMe && (
-        <Marker coordinate={ME_LOCATION} anchor={{ x: 0.5, y: 0.5 }} accessibilityLabel={t.map.you}>
+      {showMe && location && (
+        <Marker coordinate={location} anchor={{ x: 0.5, y: 0.5 }} accessibilityLabel={t.map.you}>
           <View style={styles.me} />
         </Marker>
       )}

@@ -31,7 +31,7 @@ export default function MessagesScreen() {
   const {
     me,
     users,
-    venues,
+    localVenues: venues,
     conversations,
     messages,
     venueById,
@@ -42,7 +42,7 @@ export default function MessagesScreen() {
     isMutual,
     canSeePresence,
     openDirect,
-    tonightPostOf,
+    tonightVenueOf,
   } = useApp();
   const { remaining } = useNight(t);
   const [query, setQuery] = useState('');
@@ -67,7 +67,7 @@ export default function MessagesScreen() {
   // "şu an burada" ayarı sana izin verenler (S4); her kişiye bir kez bakılır.
   const friendsByVenue = new Map<string, User[]>();
   for (const u of users) {
-    const venueId = following.has(u.id) && canSeePresence(u.id) ? tonightPostOf(u.id)?.venueId : undefined;
+    const venueId = following.has(u.id) && canSeePresence(u.id) ? tonightVenueOf(u.id) : undefined;
     if (venueId) friendsByVenue.set(venueId, [...(friendsByVenue.get(venueId) ?? []), u]);
   }
   const friendsAt = (venueId: string) => friendsByVenue.get(venueId) ?? [];

@@ -48,7 +48,7 @@ export const tr = {
     nearby: 'Yakındaki mekânlar',
     empty: (query: string) => `“${query}” için yakında mekân yok.`,
     note: (radius: number) =>
-      `Yer bildirmek için mekâna ${radius} m’den yakın olmalısın; böylece sohbetlerde gerçekten orada olanlar buluşur. Prototipte konum sahte, mekânlar Kadıköy’de.`,
+      `Yer bildirmek için mekâna ${radius} m’den yakın olmalısın (sahil, park, büyük konser alanı gibi açık yerlerde 100 m); böylece sohbetlerde gerçekten orada olanlar buluşur.`,
   },
   /** Alttan açılan yer bildirme sayfası ve iğneli kaydırıcı. */
   sheet: {
@@ -149,7 +149,7 @@ export const en: typeof tr = {
     nearby: 'Nearby venues',
     empty: (query: string) => `No nearby venues match “${query}”.`,
     note: (radius: number) =>
-      `You need to be within ${radius} m of a venue to check in, so everyone in its chat is really there. The prototype uses a simulated location; the venues are in Kadıköy.`,
+      `You need to be within ${radius} m of a venue to check in (100 m in open spaces like beaches, parks and big concert grounds), so everyone in its chat is really there.`,
   },
   sheet: {
     cameraTitle: 'Camera access needed',

@@ -47,6 +47,17 @@ export const tr = {
   decimal: ',',
   and: 've',
   actions: { cancel: 'Vazgeç', share: 'Paylaş', back: 'Geri', close: 'Kapat', clearSearch: 'Aramayı temizle', more: 'Diğer seçenekler' },
+  /** Veritabanından dönen hatalar (09.11.2026). */
+  errors: {
+    title: 'Olmadı',
+    generic: 'Bir şeyler ters gitti. Bağlantını kontrol edip tekrar dene.',
+    tooFar: 'Mekâna yeterince yakın değilsin. Yer bildirmek için mekânın içinde ya da kapısında ol.',
+    noLocation: 'Konumun alınamadı. Ayarlar › Gizlilik › Konum Servisleri’nden izin verip tekrar dene.',
+    signIn: 'Hesap açılamadı. Biraz sonra tekrar dene.',
+    linkInRequest: 'Mesaj isteğinde bağlantı gönderilemez.',
+    requestLimit: 'Bu gece için mesaj isteği hakkın doldu.',
+    usernameTaken: 'Bu kullanıcı adı alınmış.',
+  },
   safety: {
     report: 'Bildir',
     block: 'Engelle',
@@ -146,6 +157,16 @@ export const en: typeof tr = {
   decimal: '.',
   and: 'and',
   actions: { cancel: 'Cancel', share: 'Share', back: 'Back', close: 'Close', clearSearch: 'Clear search', more: 'More options' },
+  errors: {
+    title: 'That didn’t work',
+    generic: 'Something went wrong. Check your connection and try again.',
+    tooFar: 'You’re not close enough. Be inside the venue or at its door to check in.',
+    noLocation: 'We couldn’t get your location. Allow it in Settings › Privacy › Location Services and try again.',
+    signIn: 'We couldn’t create your account. Try again in a moment.',
+    linkInRequest: 'Message requests can’t include links.',
+    requestLimit: 'You’ve used all your message requests for tonight.',
+    usernameTaken: 'That username is taken.',
+  },
   safety: {
     report: 'Report',
     block: 'Block',

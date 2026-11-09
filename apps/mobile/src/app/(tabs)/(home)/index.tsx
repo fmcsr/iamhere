@@ -13,7 +13,7 @@ import { PageColumn } from '@/components/page-column';
 import { StatusBarBlur } from '@/components/status-bar-blur';
 import { Text } from '@/components/text';
 import { Gap, Radius, Type } from '@/constants/theme';
-import { type Category, type Post, type User } from '@/data/mock';
+import { type Category, type User } from '@/data/mock';
 import { useApp } from '@/data/store';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n/use-t';
@@ -46,7 +46,7 @@ function parseEvent(event?: string) {
 export default function HomeScreen() {
   const theme = useTheme();
   const t = useT();
-  const { me, posts, users, venues, following, canSee, canSeePresence, venueById, checkIn, tonightPostOf, muted } = useApp();
+  const { me, posts, users, localVenues: venues, following, canSee, canSeePresence, venueById, checkIn, tonightVenueOf, muted } = useApp();
   const [feed, setFeed] = useState<Feed>('ozel');
   const { ref, refreshControl, angle } = useHereRefresh();
 
@@ -65,14 +65,14 @@ export default function HomeScreen() {
       : [...visible]
   ).sort((a, b) => b.createdAt - a.createdAt);
 
-  // "Şu an": takip ettiklerinden, "şu an burada" ayarı sana izin verenlerin bu geceki son paylaşımı (S4).
+  // "Şu an": takip ettiklerinden, "şu an burada" ayarı sana izin verenlerin bu geceki yer bildirimi (S4).
   const nowHere = users
     .filter((u) => following.has(u.id) && canSeePresence(u.id))
     .flatMap((u) => {
-      const post = tonightPostOf(u.id);
-      return post ? [{ user: u, post }] : ([] as { user: User; post: Post }[]);
+      const venueId = tonightVenueOf(u.id);
+      return venueId ? [{ user: u, venueId }] : ([] as { user: User; venueId: string }[]);
     });
-  const friendsAt = (venueId: string) => nowHere.filter((n) => n.post.venueId === venueId).map((n) => n.user);
+  const friendsAt = (venueId: string) => nowHere.filter((n) => n.venueId === venueId).map((n) => n.user);
   // Canlı mekânlar: tanıdık olanlar önce, sonra kalabalık.
   const live = [...venues].sort((a, b) => friendsAt(b.id).length - friendsAt(a.id).length || b.here - a.here);
   const events = venues
@@ -115,19 +115,19 @@ export default function HomeScreen() {
                   {current ? current.name : t.tabs.checkin}
                 </Text>
               </Pressable>
-              {nowHere.map(({ user, post }) => (
+              {nowHere.map(({ user, venueId }) => (
                 <Pressable
                   key={user.id}
-                  onPress={() => router.push({ pathname: '/venue/[id]', params: { id: post.venueId } })}
+                  onPress={() => router.push({ pathname: '/venue/[id]', params: { id: venueId } })}
                   accessibilityRole="button"
-                  accessibilityLabel={t.home.feed.friendAt(user.displayName, venueById(post.venueId)?.name ?? '')}
+                  accessibilityLabel={t.home.feed.friendAt(user.displayName, venueById(venueId)?.name ?? '')}
                   style={styles.person}>
                   <Avatar name={user.displayName} color={user.avatarColor} uri={user.avatarUri} size={60} ring />
                   <Text style={[Type.caption, { color: theme.text, fontWeight: '600' }]} numberOfLines={1}>
                     {user.displayName.split(' ')[0]}
                   </Text>
                   <Text style={[Type.caption, { color: theme.textSecondary }]} numberOfLines={1}>
-                    {venueById(post.venueId)?.name}
+                    {venueById(venueId)?.name}
                   </Text>
                 </Pressable>
               ))}
