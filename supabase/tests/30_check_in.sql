@@ -69,6 +69,16 @@ SELECT t.eq((SELECT array_agg(name ORDER BY distance_m) FROM public.nearby_venue
              WHERE id IN (t.id('rihtim'), t.id('sahne'), t.id('moda'))),
             ARRAY['Rıhtım Açıkhava', 'Sahne Kadıköy'], 'yakındaki mekânlar yakından uzağa (600 m içinde)');
 
+-- Varsayılan yarıçap 30 m (09): kafe, bar, restoran; açık alanlar mekân başına daha geniş
+RESET ROLE;
+INSERT INTO t.ids (name, id) VALUES ('kafe30', '00000000-0000-4000-8000-0000000000f4');
+INSERT INTO public.venues (id, name, category, area, lat, lng) VALUES (t.id('kafe30'), 'Otuz Kahve', 'kafe', 'Moda', 41.0000, 29.0000);
+SELECT t.eq((SELECT radius_m FROM public.venues WHERE id = t.id('kafe30')), 30, 'yer bildirme yarıçapı varsayılan 30 m');
+SELECT t.login(t.id('cem'));
+SELECT t.throws($$SELECT public.check_in(t.id('kafe30'), 41.00036, 29.0000)$$, 'P0001', '~40 m uzaktan yer bildirilemez', 'too_far');
+SELECT t.ok((SELECT (public.check_in(t.id('kafe30'), 41.00018, 29.0000)).id IS NOT NULL), '~20 m yakından yer bildirilir');
+SELECT public.leave_venue();
+
 RESET ROLE;
 UPDATE public.profiles SET presence_visibility = 'mutual', is_private = false WHERE id IN (SELECT id FROM t.ids);
 DELETE FROM public.follows WHERE follower_id IN (SELECT id FROM t.ids) OR followee_id IN (SELECT id FROM t.ids);

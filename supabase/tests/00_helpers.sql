@@ -79,7 +79,8 @@ END $$;
 
 GRANT EXECUTE ON ALL FUNCTIONS IN SCHEMA t TO authenticated, anon;
 
-UPDATE private.config SET allow_time_travel = true;
+-- Deneme dünyası (09) testlerde kapalı başlar: yeni test hesapları sahte kişilerle takipleşmesin.
+UPDATE private.config SET allow_time_travel = true, demo_world = false;
 
 -- Ortak kişiler. Uygulamadaki gibi önce giriş kaydı (auth.users), sonra profil. Kullanıcı adları "test." ile
 -- başlar: testler canlı projede çalışır, gerçek bir kullanıcının adıyla çakışmasın.
@@ -101,10 +102,11 @@ INSERT INTO public.profiles (id, username, display_name) VALUES
   (t.id('deniz'), 'test.deniz', 'Deniz');
 
 -- Üç mekân (Kadıköy): Rıhtım ile Sahne arası ~400 m, Rıhtım ile Moda ~770 m.
-INSERT INTO public.venues (id, name, category, area, lat, lng) VALUES
-  (t.id('rihtim'), 'Rıhtım Açıkhava', 'konser', 'Rıhtım',   40.9905, 29.0225),
-  (t.id('sahne'),  'Sahne Kadıköy',   'konser', 'Bahariye', 40.9918, 29.0270),
-  (t.id('moda'),   'Moda Sahili',     'acik',   'Moda',     40.9842, 29.0262);
+-- Yarıçap 300 m: mesafe testleri bununla yazıldı; varsayılan 30 m ayrıca 30'da denenir.
+INSERT INTO public.venues (id, name, category, area, lat, lng, radius_m) VALUES
+  (t.id('rihtim'), 'Rıhtım Açıkhava', 'konser', 'Rıhtım',   40.9905, 29.0225, 300),
+  (t.id('sahne'),  'Sahne Kadıköy',   'konser', 'Bahariye', 40.9918, 29.0270, 300),
+  (t.id('moda'),   'Moda Sahili',     'acik',   'Moda',     40.9842, 29.0262, 300);
 
 -- Mekânın tam yerinde yer bildirir (uygulamadaki "Yer bildir" düğmesi).
 CREATE FUNCTION t.check_in(p_venue text) RETURNS public.check_ins
