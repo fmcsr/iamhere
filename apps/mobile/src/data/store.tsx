@@ -85,11 +85,9 @@ export type ReportReason = 'taciz' | 'tehdit' | 'cinsel' | 'nefret' | 'spam' | '
 
 /**
  * Neyin bildirildiği: bir kişi, paylaşım ya da mesaj; ya da hiçbirine bağlı olmayan bir durum ("Ekibe bildir",
- * ör. engellediğin biri başka bir hesaptan rahatsız etmeye devam ediyor).
+ * ör. engellediğin biri başka bir hesaptan rahatsız etmeye devam ediyor; ilgili kişinin adı yazının içinde geçer).
  */
-export type ReportTarget =
-  | { kind: 'user' | 'post' | 'message'; id: string; userId: string }
-  | { kind: 'other'; username?: string };
+export type ReportTarget = { kind: 'user' | 'post' | 'message'; id: string; userId: string } | { kind: 'other' };
 
 type Report = { target: ReportTarget; reason: ReportReason; note: string; at: number };
 

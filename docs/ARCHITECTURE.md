@@ -127,7 +127,7 @@ Güncel şema `supabase/migrations` klasöründe ve bugüne kadarki bütün kara
 | 04 posts | `posts`, `post_tags`, `post_likes` | Yalnızca etkin yer bildirimiyle paylaşım, "Kimlerle?" etiketi kuralı, beğeni |
 | 05 chat | `conversations`, `messages`, `plans`, `plan_participants` | Mekân sohbeti (okuma/yazma hakkı yer bildiriminden), istek modeliyle birebir mesaj, planlar, gerçek zamanlı yayın, 04:00 silme |
 | 06 safety_storage | `reports` | Kanıtlı şikâyet, fotoğraf depoları (`profiles`, `posts`), hesap silme |
-| 07 reports_general | `reports` | "Ekibe bildir": hedefsiz genel bildirim (ör. engellenen kişi başka hesaptan rahatsız ediyor), adı verilen hesabın kanıtı; ekip takip durumu (yeni → inceleniyor → kapandı) |
+| 07 reports_general | `reports` | "Ekibe bildir": hedefsiz genel bildirim (ör. engellenen kişi başka hesaptan rahatsız ediyor), adı verilen hesabın kanıtı (uygulama 30.10.2026'dan beri ad göndermiyor: ad yazının içinde geçer, ekip kontrol eder; alan kalır); ekip takip durumu (yeni → inceleniyor → kapandı) |
 | 08 review_fixes | — | İnceleme düzeltmeleri: konumsuz yer bildirimi reddedilir; "Şu an burada" ayarı anı sayısında, etiketlemede ve etiketin görünmesinde de geçerli; engellenenle birebir sohbet (istek dahil) iki taraftan görünmez, aradaki etiketler kalkar; istekte şemasız bağlantı da yakalanır, sınır yalnızca istekleri sayar; engellenenin planı görünmez; bildirim, bildiren hesabını silse de kalır, incelenen paylaşımın fotoğrafı silinemez; boşluktan ibaret metin kabul edilmez |
 
 - **Yer bildirimi, mesaj isteği ve hesap silme** yalnızca fonksiyonla yapılır (`check_in`, `start_direct`, `delete_account`…); bu tablolara uygulama doğrudan yazamaz.

@@ -13,7 +13,6 @@ import { TitleFonts, Type } from '@/constants/theme';
 import { useApp, type ReportReason, type ReportTarget } from '@/data/store';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n/use-t';
-import { cleanUsername } from '@/lib/profile-rules';
 
 const REASONS: ReportReason[] = ['taciz', 'tehdit', 'cinsel', 'nefret', 'spam', 'sahte', 'yas', 'diger'];
 const NOTE_MAX = 500;
@@ -21,9 +20,11 @@ const NOTE_MAX = 500;
 const NOTE_MIN = 10;
 
 /**
- * Bildir: bir kişiyi, paylaşımı ya da mesajı ekibe bildirir; ya da (Ayarlar › Ekibe bildir) hiçbirine bağlı olmayan
- * bir durumu anlatır: ör. engellediğin biri başka bir hesaptan rahatsız etmeye devam ediyor. Neden seçilir, istenirse
- * ne olduğu yazılır, kişi aynı anda engellenebilir. Bildirilen kişi bunu öğrenmez. Mesaj 04:00'te silinse de
+ * Bildir: bir kişiyi, paylaşımı ya da mesajı ekibe bildirir; neden seçilir, istenirse ne olduğu yazılır, kişi aynı
+ * anda engellenebilir. Ya da (Ayarlar › Ekibe bildir) hiçbirine bağlı olmayan bir durumu anlatır: ör. engellediğin
+ * biri başka bir hesaptan rahatsız etmeye devam ediyor. Orada asıl olan yazı: ilgili kişinin adı ayrı alan değil,
+ * hatırlıyorsa yazıda geçer (30.10.2026; adı bilmeyebilir ya da yanlış hatırlayabilir), konu isteğe bağlı.
+ * Göndermek için eksik ne varsa düğmenin üstünde yazar. Bildirilen kişi bunu öğrenmez. Mesaj 04:00'te silinse de
  * bildirim anındaki içerik ekipte kanıt olarak kalır (veritabanı: reports).
  */
 export default function ReportScreen() {
@@ -34,7 +35,6 @@ export default function ReportScreen() {
   const { userById, posts, messages, blocked, block, submitReport } = useApp();
   const [reason, setReason] = useState<ReportReason>();
   const [note, setNote] = useState('');
-  const [username, setUsername] = useState('');
   const [alsoBlock, setAlsoBlock] = useState(true);
   const [sent, setSent] = useState(false);
 
@@ -44,14 +44,17 @@ export default function ReportScreen() {
   const post = params.kind === 'post' ? posts.find((p) => p.id === params.id) : undefined;
   const canBlock = Boolean(person && !blocked.includes(person.id));
   const noteRequired = general || reason === 'diger';
-  const ready = Boolean(reason) && (!noteRequired || note.trim().length >= NOTE_MIN);
+  // Gönder neden kapalı: kişi, paylaşım ya da mesaj bildirirken neden gerekir; yazı gerekiyorsa en az 10 harf.
+  const missing =
+    !general && !reason ? r.needReason : noteRequired && note.trim().length < NOTE_MIN ? r.needNote(NOTE_MIN) : undefined;
 
   const send = () => {
-    if (!reason || !ready) return;
+    if (missing) return;
     const target: ReportTarget = general
-      ? { kind: 'other', username: cleanUsername(username) || undefined }
+      ? { kind: 'other' }
       : { kind: params.kind as 'user' | 'post' | 'message', id: params.id!, userId: params.user! };
-    submitReport(target, reason, note);
+    // Ekibe bildir'de konu seçilmediyse "Başka bir şey".
+    submitReport(target, reason ?? 'diger', note);
     if (person && canBlock && alsoBlock) block(person.id);
     setSent(true);
   };
@@ -62,32 +65,44 @@ export default function ReportScreen() {
         <Stack.Title {...TitleFonts}>{general ? r.titleGeneral : r.title}</Stack.Title>
         <Icon ios="checkmark.shield.fill" md="verified_user" size={44} color={theme.accent} />
         <Text style={[Type.title3, { color: theme.text, textAlign: 'center' }]}>{r.sentTitle}</Text>
-        <Text style={[Type.subheadline, { color: theme.textSecondary, textAlign: 'center' }]}>{r.sentNote}</Text>
+        <Text style={[Type.subheadline, { color: theme.textSecondary, textAlign: 'center' }]}>
+          {general ? r.sentNoteGeneral : r.sentNote}
+        </Text>
         <Text style={[Type.footnote, { color: theme.textSecondary, textAlign: 'center' }]}>{r.prototypeNote}</Text>
         <ActionButton title={t.report.close} variant="filled" fullWidth onPress={() => router.back()} style={styles.doneButton} />
       </View>
     );
   }
 
+  const noteField = (
+    <View style={[styles.field, styles.noteField, { backgroundColor: theme.fill }]}>
+      <TextInput
+        value={note}
+        onChangeText={setNote}
+        placeholder={general ? r.notePlaceholderGeneral : noteRequired ? r.notePlaceholderRequired : r.notePlaceholder}
+        placeholderTextColor={theme.textSecondary}
+        accessibilityLabel={r.noteA11y}
+        maxLength={NOTE_MAX}
+        multiline
+        style={[Type.body, styles.noteInput, { color: theme.text }]}
+      />
+    </View>
+  );
+
   return (
-    <ScrollView contentInsetAdjustmentBehavior="automatic" keyboardDismissMode="interactive" contentContainerStyle={styles.scroll}>
+    // Klavye açılınca yazılan alan görünür kalır, düğmeye klavye kapanmadan da dokunulur.
+    <ScrollView
+      contentInsetAdjustmentBehavior="automatic"
+      automaticallyAdjustKeyboardInsets
+      keyboardDismissMode="interactive"
+      keyboardShouldPersistTaps="handled"
+      contentContainerStyle={styles.scroll}>
       <Stack.Title {...TitleFonts}>{general ? r.titleGeneral : r.title}</Stack.Title>
       <PageColumn style={styles.content}>
         {general ? (
           <>
             <Text style={[Type.subheadline, { color: theme.textSecondary }]}>{r.generalIntro}</Text>
-            <View style={[styles.field, { backgroundColor: theme.fill }]}>
-              <TextInput
-                value={username}
-                onChangeText={setUsername}
-                placeholder={r.usernamePlaceholder}
-                placeholderTextColor={theme.textSecondary}
-                accessibilityLabel={r.usernameA11y}
-                autoCapitalize="none"
-                autoCorrect={false}
-                style={[Type.body, styles.input, { color: theme.text }]}
-              />
-            </View>
+            {noteField}
           </>
         ) : (
           person && (
@@ -111,7 +126,7 @@ export default function ReportScreen() {
           )
         )}
 
-        <Text style={[Type.section, { color: theme.text }]}>{r.why}</Text>
+        <Text style={[Type.section, { color: theme.text }]}>{general ? r.topic : r.why}</Text>
         <GlassCard style={styles.list}>
           {REASONS.map((key, i) => {
             const on = reason === key;
@@ -119,7 +134,8 @@ export default function ReportScreen() {
               <View key={key}>
                 {i > 0 && <View style={[styles.separator, { backgroundColor: theme.separator }]} />}
                 <Pressable
-                  onPress={() => setReason(key)}
+                  // Ekibe bildir'de konu isteğe bağlı: seçileni yeniden dokununca kaldırırsın.
+                  onPress={() => setReason(general && on ? undefined : key)}
                   accessibilityRole="radio"
                   accessibilityState={{ checked: on }}
                   style={({ pressed }) => [styles.reason, { opacity: pressed ? 0.6 : 1 }]}>
@@ -131,18 +147,7 @@ export default function ReportScreen() {
           })}
         </GlassCard>
 
-        <View style={[styles.field, styles.noteField, { backgroundColor: theme.fill }]}>
-          <TextInput
-            value={note}
-            onChangeText={setNote}
-            placeholder={noteRequired ? r.notePlaceholderRequired : r.notePlaceholder}
-            placeholderTextColor={theme.textSecondary}
-            accessibilityLabel={r.noteA11y}
-            maxLength={NOTE_MAX}
-            multiline
-            style={[Type.body, styles.noteInput, { color: theme.text }]}
-          />
-        </View>
+        {!general && noteField}
 
         {canBlock && person && (
           <View style={styles.blockRow}>
@@ -155,11 +160,16 @@ export default function ReportScreen() {
         )}
 
         <View style={styles.notes}>
-          <Text style={[Type.footnote, { color: theme.textSecondary }]}>{r.privateNote}</Text>
+          <Text style={[Type.footnote, { color: theme.textSecondary }]}>{general ? r.privateNoteGeneral : r.privateNote}</Text>
           <Text style={[Type.footnote, { color: theme.text, fontWeight: '600' }]}>{r.emergency}</Text>
         </View>
 
-        <ActionButton title={r.send} variant="filled" fullWidth disabled={!ready} onPress={send} />
+        {missing && (
+          <Text style={[Type.footnote, { color: theme.textSecondary, textAlign: 'center' }]} accessibilityLiveRegion="polite">
+            {missing}
+          </Text>
+        )}
+        <ActionButton title={r.send} variant="filled" fullWidth disabled={Boolean(missing)} onPress={send} />
       </PageColumn>
     </ScrollView>
   );
@@ -175,7 +185,6 @@ const styles = StyleSheet.create({
   reason: { flexDirection: 'row', alignItems: 'center', gap: 10, minHeight: 46 },
   separator: { height: StyleSheet.hairlineWidth },
   field: { borderRadius: 16, paddingHorizontal: 14 },
-  input: { minHeight: 46 },
   noteField: { paddingTop: 4, paddingBottom: 8 },
   noteInput: { minHeight: 88, maxHeight: 180, paddingTop: 10, textAlignVertical: 'top' },
   blockRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
