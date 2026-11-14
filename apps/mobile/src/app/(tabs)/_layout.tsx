@@ -1,3 +1,4 @@
+import { isRunningInExpoGo } from 'expo';
 import { NativeTabs } from 'expo-router/native-tabs';
 
 import { NowHereAccessory } from '@/components/now-here-accessory';
@@ -5,6 +6,21 @@ import { Fonts } from '@/constants/theme';
 import { useApp } from '@/data/store';
 import { useTheme } from '@/hooks/use-theme';
 import { useT } from '@/i18n/use-t';
+
+/**
+ * Mesajlar'ın noktalı simgesi. Expo Go uygulamanın asset kataloğunu taşımadığı için orada simge hiç görünmüyordu
+ * (14.11.2026); Expo Go'da aynı görseller paketten gelir ve öteki simgeler gibi boyanır (nokta kırmızı değil, simge
+ * renginde). Kendi derlememizde katalog kullanılır: nokta kırmızı, açık/koyu çeşidi iOS seçer.
+ */
+const NEWS_ICON = isRunningInExpoGo()
+  ? {
+      src: {
+        default: require('@/assets/xcassets/tab-messages-dot.imageset/messages-dot.png'),
+        selected: require('@/assets/xcassets/tab-messages-dot-selected.imageset/messages-dot-selected.png'),
+      },
+      renderingMode: 'template' as const,
+    }
+  : { xcasset: { default: 'tab-messages-dot', selected: 'tab-messages-dot-selected' } };
 
 /**
  * Yerel sekme çubuğu: iOS 26+ Liquid Glass'ı sistem çizer. Akışta aşağı kaydırınca küçülür.
@@ -51,7 +67,7 @@ export default function TabsLayout() {
             Asset kataloğundan (scripts/generate-tab-icons.swift, plugins/with-xcassets.js): nokta kırmızı, simge açık
             modda siyah, koyu modda beyaz. Seçiliyken iOS simgeyi fuşyaya boyar. */}
         {news ? (
-          <NativeTabs.Trigger.Icon xcasset={{ default: 'tab-messages-dot', selected: 'tab-messages-dot-selected' }} md="forum" />
+          <NativeTabs.Trigger.Icon {...NEWS_ICON} md="forum" />
         ) : (
           <NativeTabs.Trigger.Icon
             sf={{ default: 'bubble.left.and.bubble.right', selected: 'bubble.left.and.bubble.right.fill' }}

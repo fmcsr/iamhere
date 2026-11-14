@@ -55,7 +55,9 @@ const metres = (a, b) => {
 
 // Eski 12 Kadıköy mekânının içeriği (paylaşımlar, sohbetler, geceler) İstanbul'daki yeni mekânlara aynı kategoriyle
 // taşınır: önce Kadıköy'e en yakın, henüz kullanılmamış olana; aynı kategoride yer kalmadıysa en yakınına yeniden.
-const istanbul = venues.filter((v) => v.city === 'istanbul');
+// Adaylar Kadıköy'e 20 km'den yakın olanlar: Alkent 2000'deki deneme mekânları (14.11.2026) eski içerik almaz; yoksa
+// yemek gibi az mekânlı kategoride eski paylaşımlar şehrin öbür ucuna taşınırdı.
+const istanbul = venues.filter((v) => v.city === 'istanbul' && metres(KADIKOY, v) < 20_000);
 const byDistance = [...istanbul].sort((a, b) => metres(KADIKOY, a) - metres(KADIKOY, b));
 const venueMap = {};
 const used = new Set();

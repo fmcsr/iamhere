@@ -10,7 +10,7 @@ You need:
 - Xcode 27 with the iOS 27 simulator
 - CocoaPods
 
-On the simulator it runs as a development build. For a quick look on a phone, Expo Go works too: same Wi-Fi as the Mac, `npx expo start`, scan the QR code. The custom app icon and iOS 27 SDK features need a development build.
+On the simulator it runs as a development build. For a quick look on a phone, Expo Go works too: same Wi-Fi as the Mac, `npx expo start`, scan the QR code. Expo Go opens the project only when it and the CLI (`npx expo login`) are signed in to the same Expo account. The custom app icon and iOS 27 SDK features need a development build.
 
 ```bash
 npm install
@@ -51,7 +51,7 @@ scripts/          generate-brand.py · generate-tab-icons.swift · generate-nois
 
 - **Data.**
   - Each phone signs in anonymously (no password), then picks a name and username. "Admin girişi" under the terms on the welcome screen does the same; it goes before the store release.
-  - The demo world (`supabase/demo/`) has 44 venues in Istanbul, New York, Los Angeles, London and Barcelona, and demo people who check in, chat and post through the day.
+  - The demo world (`supabase/demo/`) has 46 venues in Istanbul, New York, Los Angeles, London and Barcelona (two of them by Alkent 2000 in Büyükçekmece, for on-site tests), and demo people who check in, chat and post through the day.
   - Location is real. Check-in works within 30 m of a venue (100 m in open spaces). On the simulator: `xcrun simctl location booted set 40.98936,29.02446` (Kadıköy).
   - Appearance, language, read chats and mutes stay on the device.
 - **Languages.** Pick one in Settings › Language: System, Türkçe or English.

@@ -570,5 +570,31 @@
     "event": null,
     "osm": "way/142894789",
     "note": "Nominatim centre of the OSM site 'Bateries antiaèries i barraques del Carmel' on Turó de la Rovira (the bunkers viewpoint); Wikidata point 13 m away."
+  },
+  {
+    "city": "istanbul",
+    "name": "Starducks Coffee",
+    "imitates": "Starbucks (Alkent 2000)",
+    "category": "kafe",
+    "area": "Alkent 2000",
+    "lat": 41.0743145,
+    "lng": 28.6225726,
+    "radius_m": 30,
+    "event": null,
+    "osm": "node/11688942443",
+    "note": "Overpass (14.11.2026): OSM node 'Starbucks' in the shop row by Alkent 2000, Büyükçekmece. On-site test venue; listed last so earlier ids stay the same."
+  },
+  {
+    "city": "istanbul",
+    "name": "Big Eat Steak & Co.",
+    "imitates": "Biget Steak & Co.",
+    "category": "yemek",
+    "area": "Alkent 2000",
+    "lat": 41.0752414,
+    "lng": 28.6238619,
+    "radius_m": 30,
+    "event": null,
+    "osm": "node/11887859497",
+    "note": "Overpass (14.11.2026): OSM node 'Biget Steak & Co.', about 150 m from Starducks in the same Alkent 2000 shop row. On-site test venue."
   }
 ]
