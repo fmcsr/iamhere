@@ -9,6 +9,8 @@ export const tr = {
   google: 'Google ile devam et',
   phone: 'Telefonla devam et',
   terms: 'Devam ederek Kullanım Koşulları’nı ve Gizlilik Politikası’nı kabul etmiş olursun.',
+  /** Kullanım Koşulları'nın altındaki küçük bağlantı (09.11.2026): ekip ve deneme kullanıcıları için. */
+  admin: 'Admin girişi',
   phoneTitle: 'Telefon numaran',
   phoneNote: 'Sana 6 haneli bir kod göndereceğiz.',
   phonePlaceholder: '5xx xxx xx xx',
@@ -30,6 +32,7 @@ export const en: typeof tr = {
   google: 'Continue with Google',
   phone: 'Continue with phone',
   terms: 'By continuing you agree to the Terms of Use and Privacy Policy.',
+  admin: 'Admin sign-in',
   phoneTitle: 'Your phone number',
   phoneNote: 'We’ll text you a 6-digit code.',
   phonePlaceholder: '5xx xxx xx xx',

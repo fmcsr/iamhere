@@ -120,11 +120,13 @@ export async function loadWorld(myId: string): Promise<World> {
         .from('posts')
         .select('id, user_id, venue_id, cycle_date, photo_path, caption, created_at, like_count, liked_by_me, post_tags(user_id)')
         .order('created_at', { ascending: false })
+        .order('id', { ascending: false })
         .limit(300),
     ),
     rows<SavedRow>(supabase.from('saved_venues').select('user_id, venue_id')),
     rows<ConversationRow>(supabase.from('conversations').select('id, kind, venue_id, cycle_date, requester_id, recipient_id, accepted_at, declined_at')),
-    rows<MessageRow>(supabase.from('messages').select('id, conversation_id, sender_id, body, plan_id, created_at').order('created_at')),
+    // Aynı anda yazılanlar (deneme dünyası bir turda birkaç mesaj atar) her yenilemede yer değiştirmesin diye ikinci sıra: id.
+    rows<MessageRow>(supabase.from('messages').select('id, conversation_id, sender_id, body, plan_id, created_at').order('created_at').order('id')),
     rows<PlanRow>(supabase.from('plans').select('id, conversation_id, creator_id, emoji, title, place, starts_at')),
     rows<ParticipantRow>(supabase.from('plan_participants').select('plan_id, user_id')),
   ]);

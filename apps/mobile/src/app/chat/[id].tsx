@@ -370,9 +370,12 @@ export default function ChatScreen() {
       {header}
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1 }}>
         {/* Ters (inverted) liste iOS 26+ kaydırma kenarı efektini bozduğu için normal liste + sona kaydırma.
-            Üst boşluğu (cam başlık) ve ev çubuğunu UIKit kendisi ekler; alttaki pay yüzen yazma alanı için. */}
+            Üst boşluğu (cam başlık) ve ev çubuğunu UIKit kendisi ekler; alttaki pay yüzen yazma alanı için.
+            Yazma alanı akışta durur ki klavye payıyla birlikte kalksın (mutlak konumluyken klavyenin altında kalıyordu,
+            09.11.2026); liste eksi alt boşlukla onun altına uzanır, cam yazma alanı yine mesajların üstünde yüzer. */}
         <FlatList
           ref={list}
+          style={{ marginBottom: -composerHeight }}
           data={rows}
           keyExtractor={(row) => row.message.id}
           renderItem={renderItem}
@@ -484,7 +487,7 @@ const styles = StyleSheet.create({
   compact: { flexDirection: 'row', gap: 10, maxWidth: 640 },
   compactAvatar: { width: 28 },
   systemNote: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 24 },
-  composerWrap: { position: 'absolute', left: 0, right: 0, bottom: 0, paddingHorizontal: 12, paddingTop: 6 },
+  composerWrap: { paddingHorizontal: 12, paddingTop: 6 },
   composerRow: { flexDirection: 'row', alignItems: 'flex-end', gap: 8 },
   circle: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   inputCapsule: { flex: 1, minHeight: 44, borderRadius: 22, justifyContent: 'center', paddingHorizontal: 16 },

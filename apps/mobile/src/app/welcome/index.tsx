@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { Redirect, router } from 'expo-router';
-import { Platform, ScrollView, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { ActionButton } from '@/components/native-controls';
@@ -13,7 +13,9 @@ import { useT } from '@/i18n/use-t';
 /**
  * Hoş geldin (giriş öncesi): simge, ad, kısa tanıtım ve üç giriş yolu (K-09). Zemin marka gradyanı.
  * Apple ve Google şimdilik telefona şifresiz bir hesap açar; telefon numara ve kod adımlarına gider (welcome/phone.tsx,
- * welcome/code.tsx). Hesap açılınca ad ve kullanıcı adı (welcome/profile.tsx); yarıda kaldıysa açılışta oraya dönülür.
+ * welcome/code.tsx). Kullanım Koşulları'nın hemen altında küçük "Admin girişi" (09.11.2026): ekip ve deneme
+ * kullanıcıları için, o da şifresiz hesap açar; mağazaya çıkmadan önce kalkacak. Hesap açılınca ad ve kullanıcı adı
+ * (welcome/profile.tsx); yarıda kaldıysa açılışta oraya dönülür.
  */
 export default function Welcome() {
   const theme = useTheme();
@@ -45,7 +47,20 @@ export default function Welcome() {
         )}
         <ActionButton title={t.google} variant="glass" onPress={start} fullWidth />
         <ActionButton title={t.phone} systemImage="phone" variant="glass" onPress={() => router.push('/welcome/phone')} fullWidth />
-        <Text style={[Type.caption, styles.center, styles.terms, { color: theme.textSecondary }]}>{t.terms}</Text>
+        <View style={styles.footer}>
+          <Text style={[Type.caption, styles.center, styles.terms, { color: theme.textSecondary }]}>{t.terms}</Text>
+          <Pressable
+            onPress={start}
+            accessibilityRole="button"
+            accessibilityLabel={t.admin}
+            hitSlop={12}
+            style={({ pressed }) => [styles.admin, { opacity: pressed ? 0.6 : 1 }]}>
+            <Text style={[Type.caption, { color: theme.textSecondary }]}>
+              {'•  '}
+              <Text style={styles.adminLabel}>{t.admin}</Text>
+            </Text>
+          </Pressable>
+        </View>
       </View>
     </ScrollView>
   );
@@ -58,5 +73,8 @@ const styles = StyleSheet.create({
   name: { fontSize: 44, fontWeight: '800', letterSpacing: 1 },
   center: { textAlign: 'center' },
   actions: { gap: Gap.block },
-  terms: { marginTop: 4, paddingHorizontal: 12 },
+  footer: { marginTop: 4, gap: Gap.tight },
+  terms: { paddingHorizontal: 12 },
+  admin: { alignSelf: 'center' },
+  adminLabel: { fontWeight: '700', textDecorationLine: 'underline' },
 });

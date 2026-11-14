@@ -269,8 +269,9 @@ function useAppState() {
   }));
   const venueById = (id: string) => venues.find((v) => v.id === id);
   // Bulunduğun şehirdekiler (30 km): "Şu an canlı", "Bu gece", grup sohbetleri. Arama ve harita bütün şehirleri gösterir.
+  // Konum yoksa (izin verilmedi ya da henüz gelmedi) beta şehri İstanbul; Londra'nın, New York'un etkinlikleri karışmasın.
   const LOCAL_RADIUS_M = 30_000;
-  const localVenues = coords ? venues.filter((v) => v.distanceM <= LOCAL_RADIUS_M) : venues;
+  const localVenues = coords ? venues.filter((v) => v.distanceM <= LOCAL_RADIUS_M) : venues.filter((v) => v.city === 'istanbul');
 
   const posts: Post[] = (world?.posts ?? []).map((p) => ({
     id: p.id,

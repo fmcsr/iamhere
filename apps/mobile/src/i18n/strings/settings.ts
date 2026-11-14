@@ -67,10 +67,11 @@ export const tr = {
     footer: 'Rahatsız edildiysen ya da engellediğin biri başka bir yoldan yazmaya devam ediyorsa ekibe bildir. Acil durumda 112’yi ara.',
   },
   brand: 'I am Here · prototip · #iamhere',
+  /** Çıkış onayı (09.11.2026): hesap şifresiz, çıkınca bu hesaba geri dönülmez. Apple ve telefon bağlanınca değişecek. */
   signOut: {
     button: 'Çıkış yap',
     confirm: 'Çıkış yapılsın mı?',
-    note: 'Profilin ve ayarların bu cihazda kalır.',
+    note: 'Hesabın şifresiz: çıkış yaparsan bu hesaba bir daha giremezsin, yeniden girince yeni bir hesap açılır.',
   },
 };
 
@@ -132,6 +133,6 @@ export const en: typeof tr = {
   signOut: {
     button: 'Sign out',
     confirm: 'Sign out?',
-    note: 'Your profile and settings stay on this device.',
+    note: 'Your account has no password: if you sign out you can’t get back into it, and signing in again opens a new account.',
   },
 };

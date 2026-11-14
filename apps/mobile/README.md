@@ -1,6 +1,6 @@
 # HERE · iOS app
 
-The HERE prototype: an iOS-first [Expo](https://expo.dev) app built for iOS 27 and Liquid Glass with Expo SDK 58 and React Native 0.88 (New Architecture, React Compiler). It runs entirely on mock data, so no backend is needed.
+The HERE prototype: an iOS-first [Expo](https://expo.dev) app built for iOS 27 and Liquid Glass with Expo SDK 58 and React Native 0.88 (New Architecture, React Compiler). Data comes from the HERE Supabase project ([docs/ARCHITECTURE.md](../../docs/ARCHITECTURE.md) §5.0.1): copy `.env.example` to `.env` and fill in the project URL and publishable key.
 
 ## Run
 
@@ -10,7 +10,7 @@ You need:
 - Xcode 27 with the iOS 27 simulator
 - CocoaPods
 
-The app uses native modules, so it runs as a development build, not in Expo Go.
+On the simulator it runs as a development build. For a quick look on a phone, Expo Go works too: same Wi-Fi as the Mac, `npx expo start`, scan the QR code. The custom app icon and iOS 27 SDK features need a development build.
 
 ```bash
 npm install
@@ -40,20 +40,20 @@ src/app/          screens (Expo Router)
                   venue/[id] · chat/[id] · check-in sheet · settings · edit-profile · …
 src/components/   shared UI: glass surfaces, cards and rows, pin slider, profile parts,
                   native controls (SwiftUI on iOS through @expo/ui)
-src/data/         mock data (mock.ts), its English version (mock.en.ts), app state (store.tsx)
+src/data/         database reads (db.ts), app state (store.tsx), types and the demo seed source (mock.ts, mock.en.ts)
 src/i18n/         strings per area (common, home, messages, profile, settings), Turkish and English
-src/lib/          the 04:00 night cycle, Turkish name grammar, profile rules
+src/lib/          Supabase client, device location, the 04:00 night cycle, Turkish name grammar, profile rules
 plugins/          config plugin that copies the tab icons into the iOS asset catalog
 scripts/          generate-brand.py · generate-tab-icons.swift · build-media-kit.py
 ```
 
 ## Notes
 
-- **Mock world.**
-  - The seed data covers venues around Kadıköy, people, posts, chats and plans.
-  - Your location is simulated.
-  - Check-in only works within 300 m of a venue.
-  - Settings, language and profile edits are saved on the device.
+- **Data.**
+  - Each phone signs in anonymously (no password), then picks a name and username. "Admin girişi" under the terms on the welcome screen does the same; it goes before the store release.
+  - The demo world (`supabase/demo/`) has 44 venues in Istanbul, New York, Los Angeles, London and Barcelona, and demo people who check in, chat and post through the day.
+  - Location is real. Check-in works within 30 m of a venue (100 m in open spaces). On the simulator: `xcrun simctl location booted set 40.98936,29.02446` (Kadıköy).
+  - Appearance, language, read chats and mutes stay on the device.
 - **Languages.** Pick one in Settings › Language: System, Türkçe or English.
   - To add a string, put it in the matching module under `src/i18n/strings/` in both `tr` and `en`; TypeScript enforces the same shape.
   - Read strings with `useT()`.
