@@ -67,18 +67,28 @@ export const Colors = {
 
 type Glow = { color: string; x: string; y: string; width: string; height: string };
 
+/**
+ * Işığın merkezden kenara sönümü (konum, alfa çarpanı): ortası eskisi gibi doğrusal, iki ucu yumuşatılmış
+ * (14.11.2026). Doğrusal sönüm ışığın bittiği yerde keskin bir halka bırakıyordu; son %30'da eğim azalarak sıfıra
+ * iner, merkezde de tepe kalmaz. Görünüm aynı, kenarlar bulanık. Kalan 8 bit basamaklanmasını zemin gürültüsü dağıtır
+ * (components/backdrop-grain.tsx).
+ */
+const FALLOFF = [[0, 1], [0.1, 0.925], [0.2, 0.8], [0.7, 0.3], [0.8, 0.178], [0.85, 0.113], [0.9, 0.056], [0.95, 0.015], [1, 0]] as const;
+
 /** Yumuşak radyal ışık: merkezde renk, kenara doğru tamamen saydam. */
-const glow = ({ color, x, y, width, height }: Glow) =>
-  ({
+const glow = ({ color, x, y, width, height }: Glow) => {
+  const alpha = Number(color.match(/([\d.]+)\)$/)![1]);
+  return {
     type: 'radial-gradient',
     shape: 'ellipse',
     size: { x: width, y: height },
     position: { top: y, left: x },
-    colorStops: [
-      { color, positions: ['0%'] },
-      { color: color.replace(/[\d.]+\)$/, '0)'), positions: ['100%'] },
-    ],
-  }) as const;
+    colorStops: FALLOFF.map(([t, k]) => ({
+      color: color.replace(/[\d.]+\)$/, `${Number((alpha * k).toFixed(3))})`),
+      positions: [`${Math.round(t * 100)}%`],
+    })),
+  } as const;
+};
 
 /** Geniş renk yıkaması: yukarıdan aşağı yumuşak geçiş (Revolut'un siyah-mavi zemini gibi). */
 const wash = (stops: [string, string][]) =>

@@ -12,6 +12,7 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 import { LogBox } from 'react-native';
 
+import { withGrain } from '@/components/backdrop-grain';
 import { Colors, HeaderFonts } from '@/constants/theme';
 import { AppProvider, useApp } from '@/data/store';
 import { useBackdrop } from '@/hooks/use-backdrop';
@@ -72,8 +73,11 @@ function RootStack() {
 
   return (
     <ThemeProvider value={navigationTheme}>
-      {/* Her ekranın zemini marka gradyanı; ekran kendi zeminini taşıdığı için geçişlerde üst üste binme olmaz. */}
-      <Stack screenOptions={{ headerBackButtonDisplayMode: 'minimal', contentStyle: backdrop, ...HeaderFonts }}>
+      {/* Her ekranın zemini marka gradyanı; ekran kendi zeminini taşıdığı için geçişlerde üst üste binme olmaz.
+          Gürültüyü (tabs) ve welcome'da içteki yığınların ekranları alır; burada da eklense iki kat olurdu. */}
+      <Stack
+        screenOptions={{ headerBackButtonDisplayMode: 'minimal', contentStyle: backdrop, ...HeaderFonts }}
+        screenLayout={({ route, ...args }) => (route.name === '(tabs)' || route.name === 'welcome' ? args.children : withGrain(args))}>
         {/* Girişsiz kullanıcı yalnızca hoş geldin ve giriş sayfalarını görür; çıkış yapınca oraya döner. */}
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="welcome" options={{ headerShown: false, animation: 'fade' }} />

@@ -44,7 +44,7 @@ src/data/         database reads (db.ts), app state (store.tsx), types and the d
 src/i18n/         strings per area (common, home, messages, profile, settings), Turkish and English
 src/lib/          Supabase client, device location, the 04:00 night cycle, Turkish name grammar, profile rules
 plugins/          config plugin that copies the tab icons into the iOS asset catalog
-scripts/          generate-brand.py · generate-tab-icons.swift · build-media-kit.py
+scripts/          generate-brand.py · generate-tab-icons.swift · generate-noise.swift · build-media-kit.py
 ```
 
 ## Notes
