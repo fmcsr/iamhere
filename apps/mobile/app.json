@@ -1,0 +1,70 @@
+{
+  "expo": {
+    "name": "HERE",
+    "slug": "here",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "here",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "bundleIdentifier": "com.iamhere.prototype",
+      "buildNumber": "1",
+      "icon": "./assets/here.icon",
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#E11D49",
+        "foregroundImage": "./assets/images/android-icon-foreground.png",
+        "backgroundImage": "./assets/images/android-icon-background.png",
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#E11D49",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 190
+        }
+      ],
+      "expo-font",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Yer bildirirken o an çektiğin fotoğrafı eklemek için kamerana erişilir.",
+          "photosPermission": "Profil fotoğrafını ve kapağını seçmek için fotoğraflarına erişilir.",
+          "microphonePermission": false
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "enableRemoteNotifications": false
+        }
+      ],
+      "./plugins/with-xcassets",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Yakındaki mekânları göstermek ve bulunduğun mekânda yer bildirebilmek için konumun kullanılır; konumun saklanmaz."
+        }
+      ],
+      "expo-sqlite"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

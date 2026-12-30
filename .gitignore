@@ -1,0 +1,8 @@
+.env
+node_modules/
+.DS_Store
+
+# Yalnızca bu bilgisayarda
+.claude/
+ozel/
+supabase/demo/venues.local.json
